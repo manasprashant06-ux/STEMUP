@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import pg from 'pg';
 import { env } from '../config/env.js';
 
@@ -78,7 +79,9 @@ export async function createDbAdapter(options?: { pgliteDir?: string; databaseUr
   if (pgliteDir !== 'memory://') {
     fs.mkdirSync(path.dirname(path.resolve(pgliteDir)), { recursive: true });
   }
-  const pglite = pgliteDir === 'memory://' ? new PGlite() : new PGlite(pgliteDir);
+  const pgliteOptions = { extensions: { btree_gist } };
+  const pglite =
+    pgliteDir === 'memory://' ? new PGlite(pgliteOptions) : new PGlite(pgliteDir, pgliteOptions);
   await pglite.waitReady;
 
   // Serialize transactional writes in-process so concurrent Promise.all requests

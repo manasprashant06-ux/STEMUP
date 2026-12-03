@@ -293,3 +293,74 @@ CREATE TABLE IF NOT EXISTS notifications (
   is_read BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ---------------------------------------------------------------------------
+-- Database-level double-booking protection (defence in depth, added Dec 2026).
+-- The application already serializes bookings with an advisory lock; this
+-- exclusion constraint guarantees that no two *active* reservations can ever
+-- hold the same seat for overlapping time ranges, whatever code path writes.
+-- Range = [start_at, end_at + buffer) so cleaning buffers are respected.
+-- ---------------------------------------------------------------------------
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+ALTER TABLE booking_seats ADD COLUMN IF NOT EXISTS reserved_range TSTZRANGE;
+ALTER TABLE booking_seats ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE OR REPLACE FUNCTION stemup_booking_holds_seats(p_status TEXT) RETURNS BOOLEAN
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT p_status IN ('confirmed', 'approved', 'awaiting_payment', 'requested', 'pending_approval');
+$$;
+
+CREATE OR REPLACE FUNCTION stemup_booking_seats_fill() RETURNS TRIGGER
+LANGUAGE plpgsql AS $$
+DECLARE
+  b RECORD;
+BEGIN
+  SELECT start_at, end_at, buffer_minutes, status INTO b FROM bookings WHERE id = NEW.booking_id;
+  NEW.reserved_range := tstzrange(b.start_at, b.end_at + make_interval(mins => b.buffer_minutes), '[)');
+  NEW.is_active := stemup_booking_holds_seats(b.status);
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_booking_seats_fill ON booking_seats;
+CREATE TRIGGER trg_booking_seats_fill
+  BEFORE INSERT ON booking_seats
+  FOR EACH ROW EXECUTE FUNCTION stemup_booking_seats_fill();
+
+CREATE OR REPLACE FUNCTION stemup_bookings_sync_seats() RETURNS TRIGGER
+LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE booking_seats
+  SET reserved_range = tstzrange(NEW.start_at, NEW.end_at + make_interval(mins => NEW.buffer_minutes), '[)'),
+      is_active = stemup_booking_holds_seats(NEW.status)
+  WHERE booking_id = NEW.id;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_bookings_sync_seats ON bookings;
+CREATE TRIGGER trg_bookings_sync_seats
+  AFTER UPDATE OF status, start_at, end_at, buffer_minutes ON bookings
+  FOR EACH ROW EXECUTE FUNCTION stemup_bookings_sync_seats();
+
+-- Backfill rows created before this migration
+UPDATE booking_seats bs
+SET reserved_range = tstzrange(b.start_at, b.end_at + make_interval(mins => b.buffer_minutes), '[)'),
+    is_active = stemup_booking_holds_seats(b.status)
+FROM bookings b
+WHERE b.id = bs.booking_id AND bs.reserved_range IS NULL;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'booking_seats_no_overlap') THEN
+    BEGIN
+      ALTER TABLE booking_seats
+        ADD CONSTRAINT booking_seats_no_overlap
+        EXCLUDE USING gist (seat_id WITH =, reserved_range WITH &&) WHERE (is_active);
+    EXCEPTION WHEN exclusion_violation THEN
+      RAISE WARNING 'booking_seats_no_overlap not created: existing overlapping reservations must be resolved first';
+    END;
+  END IF;
+END;
+$$;
