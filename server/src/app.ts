@@ -1,5 +1,7 @@
 import cors from 'cors';
 import express, { NextFunction, Request, Response } from 'express';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import helmet from 'helmet';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,14 +14,65 @@ import { createEventsRouter } from './routes/events.js';
 import { createFoodRouter } from './routes/food.js';
 import { createInstitutionalRouter } from './routes/institutional.js';
 import { createNotificationsRouter } from './routes/notifications.js';
-import { createPaymentsRouter } from './routes/payments.js';
+import { createPaymentsRouter, createPaymentWebhookRouter } from './routes/payments.js';
+import { env } from './config/env.js';
 import { createRoomRouter } from './routes/room.js';
 import { AppError } from './utils/errors.js';
 
 export function createApp(db: DbAdapter) {
   const app = express();
-  app.use(cors());
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", 'https://checkout.razorpay.com', 'https://accounts.google.com'],
+          frameSrc: ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com', 'https://accounts.google.com'],
+          connectSrc: ["'self'", 'https://api.razorpay.com', 'https://lumberjack.razorpay.com', 'https://accounts.google.com'],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        },
+      },
+      crossOriginEmbedderPolicy: false,
+    })
+  );
+  app.use(
+    cors({
+      // Same-origin web app needs no CORS. Additional origins (staging web, Expo dev) via CORS_ORIGINS.
+      origin: env.corsOrigins.length > 0 ? env.corsOrigins : false,
+    })
+  );
+
+  // Razorpay webhook needs the raw body for signature verification — mount before JSON parsing.
+  app.use('/api/payments/webhook', createPaymentWebhookRouter(db));
   app.use(express.json({ limit: '1mb' }));
+
+  if (env.rateLimits.enabled) {
+    const authLimiter = rateLimit({
+      windowMs: 15 * 60 * 1000,
+      limit: 20,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      message: { error: { code: 'RATE_LIMITED', message: 'Too many attempts. Please wait a few minutes.' } },
+    });
+    const otpRequestLimiter = rateLimit({
+      windowMs: 60 * 60 * 1000,
+      limit: 5,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}:${String((req.body as { phone?: string } | undefined)?.phone ?? '')}`,
+      message: { error: { code: 'RATE_LIMITED', message: 'Too many OTP requests. Please try again later.' } },
+    });
+    app.use(['/api/auth/login', '/api/auth/register', '/api/auth/otp/verify', '/api/auth/google'], authLimiter);
+    app.use('/api/auth/otp/request', otpRequestLimiter);
+    app.use(
+      '/api',
+      rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false })
+    );
+  }
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -69,6 +122,14 @@ export function createApp(db: DbAdapter) {
           message: err.issues[0]?.message ?? 'Invalid request payload',
           details: err.issues,
         },
+      });
+      return;
+    }
+    const pgCode = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code: unknown }).code) : '';
+    if (pgCode === '23P01') {
+      // booking_seats_no_overlap exclusion constraint — the database refused a double booking.
+      res.status(409).json({
+        error: { code: 'SEAT_ALREADY_BOOKED', message: 'One or more selected seats were just booked by someone else.' },
       });
       return;
     }

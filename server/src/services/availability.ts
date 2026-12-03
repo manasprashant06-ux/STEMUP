@@ -89,6 +89,10 @@ export async function validateWindowAgainstRoomRules(
   if (endAt <= startAt) {
     throw new AppError(400, 'INVALID_BOOKING_WINDOW', 'End time must be after start time');
   }
+  // Allow a short grace period so a slot that started a few minutes ago can still be booked.
+  if (startAt.getTime() < Date.now() - 15 * 60 * 1000) {
+    throw new AppError(400, 'START_IN_PAST', 'Bookings cannot start in the past');
+  }
   const durationMinutes = Math.round((endAt.getTime() - startAt.getTime()) / 60000);
   if (durationMinutes < settings.min_booking_minutes) {
     throw new AppError(
