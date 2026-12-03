@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" fill="none">
+  <defs>
+    <linearGradient id="tableBg" x1="0" y1="0" x2="1200" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3A2414"/>
+      <stop offset="50%" stop-color="#4A2E1A"/>
+      <stop offset="100%" stop-color="#28180D"/>
+    </linearGradient>
+    <radialGradient id="plateGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="85%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </radialGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3F8E3B"/>
+      <stop offset="100%" stop-color="#256322"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="720" fill="url(#tableBg)"/>
+  <!-- Wood grain lines -->
+  <g opacity="0.18" stroke="#D99B58" stroke-width="2">
+    <line x1="0" y1="110" x2="1200" y2="110"/>
+    <line x1="0" y1="260" x2="1200" y2="260"/>
+    <line x1="0" y1="490" x2="1200" y2="490"/>
+    <line x1="0" y1="620" x2="1200" y2="620"/>
+  </g>
+
+  <!-- Steel Thali Plate -->
+  <circle cx="600" cy="360" r="265" fill="url(#plateGrad)" stroke="#64748B" stroke-width="6"/>
+  <circle cx="600" cy="360" r="240" fill="url(#leafGrad)"/>
+
+  <!-- Leaf Midrib -->
+  <path d="M365 360 Q600 345 835 360" stroke="#74C365" stroke-width="4" stroke-opacity="0.6"/>
+
+  <!-- Two Ragi Mudde Balls -->
+  <circle cx="495" cy="295" r="58" fill="#5D3A2A" stroke="#43281C" stroke-width="4"/>
+  <circle cx="485" cy="285" r="42" fill="#6F4735" fill-opacity="0.6"/>
+  <circle cx="570" cy="272" r="54" fill="#5D3A2A" stroke="#43281C" stroke-width="4"/>
+  <circle cx="560" cy="264" r="38" fill="#6F4735" fill-opacity="0.6"/>
+
+  <!-- Steamed White Rice (Anna) -->
+  <ellipse cx="620" cy="435" rx="95" ry="70" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="3"/>
+  <ellipse cx="620" cy="428" rx="64" ry="44" fill="#FFFFFF"/>
+  <!-- Ghee / Sambar drizzle on rice -->
+  <circle cx="620" cy="425" r="24" fill="#D97706" fill-opacity="0.8"/>
+
+  <!-- Katori Bowl of Sambar -->
+  <circle cx="725" cy="275" r="64" fill="#E2E8F0" stroke="#64748B" stroke-width="4"/>
+  <circle cx="725" cy="275" r="54" fill="#C2410C"/>
+  <circle cx="712" cy="266" r="10" fill="#F59E0B"/>
+  <circle cx="740" cy="286" r="8" fill="#15803D"/>
+
+  <!-- Green Beans Palya -->
+  <ellipse cx="455" cy="420" rx="58" ry="44" fill="#4D7C0F"/>
+  <circle cx="445" cy="414" r="6" fill="#FEF08A"/>
+  <circle cx="468" cy="426" r="5" fill="#FEF08A"/>
+  <circle cx="456" cy="436" r="5" fill="#F8FAFC"/>
+
+  <!-- Papad / Happala -->
+  <circle cx="745" cy="425" r="50" fill="#FDE68A" stroke="#D97706" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <!-- Brass Filter Coffee Tumbler -->
+  <circle cx="965" cy="230" r="66" fill="#D97706" stroke="#92400E" stroke-width="5"/>
+  <circle cx="965" cy="230" r="52" fill="#451A03"/>
+  <circle cx="960" cy="224" r="34" fill="#F5E6D3" fill-opacity="0.85"/>
+
+  <rect x="36" y="646" width="460" height="44" rx="22" fill="#111214" fill-opacity="0.9" stroke="#C88A4B" stroke-opacity="0.6"/>
+  <text x="60" y="673" fill="#F5F5F4" font-family="Inter, sans-serif" font-size="14" font-weight="600">Authentic Karnataka Homemade Meals · Ragi Mudde &amp; Anna-Sambar</text>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" fill="none">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1200" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#15171B"/>
+      <stop offset="100%" stop-color="#1E2128"/>
+    </linearGradient>
+    <linearGradient id="deskSurface" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D99B58"/>
+      <stop offset="55%" stop-color="#C07E3D"/>
+      <stop offset="100%" stop-color="#9A5C24"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="720" fill="url(#wall)"/>
+  <circle cx="920" cy="140" r="240" fill="#F59E0B" fill-opacity="0.09"/>
+
+  <!-- Desk surface -->
+  <polygon points="0,430 1200,370 1200,720 0,720" fill="url(#deskSurface)"/>
+  <line x1="0" y1="430" x2="1200" y2="370" stroke="#F0BD86" stroke-opacity="0.45" stroke-width="3"/>
+
+  <!-- Built-in Desk Power + Ethernet Hub -->
+  <rect x="130" y="454" width="210" height="92" rx="12" fill="#181B20" stroke="#3B4250" stroke-width="2"/>
+  <!-- AC Socket -->
+  <rect x="156" y="476" width="54" height="48" rx="8" fill="#252A34"/>
+  <circle cx="183" cy="490" r="4" fill="#94A3B8"/>
+  <circle cx="170" cy="508" r="4" fill="#94A3B8"/>
+  <circle cx="196" cy="508" r="4" fill="#94A3B8"/>
+  <!-- RJ45 Ethernet Port -->
+  <rect x="234" y="476" width="54" height="48" rx="8" fill="#252A34"/>
+  <rect x="249" y="490" width="24" height="20" rx="2" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/>
+  <circle cx="308" cy="500" r="5" fill="#10B981"/>
+  <text x="150" y="576" fill="#1E140B" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">1 Gbps ETHERNET + AC POWER</text>
+
+  <!-- Modern Laptop on Desk -->
+  <polygon points="440,468 850,436 800,210 420,240" fill="#0F1218" stroke="#475569" stroke-width="5"/>
+  <polygon points="454,452 832,422 786,226 434,254" fill="#182232"/>
+  <!-- Code/Study UI on Laptop -->
+  <rect x="478" y="280" width="160" height="12" rx="4" fill="#F59E0B" transform="rotate(-4 478 280)"/>
+  <rect x="480" y="314" width="250" height="9" rx="3" fill="#38BDF8" fill-opacity="0.7" transform="rotate(-4 480 314)"/>
+  <rect x="482" y="340" width="210" height="9" rx="3" fill="#94A3B8" fill-opacity="0.45" transform="rotate(-4 482 340)"/>
+  <rect x="484" y="366" width="230" height="9" rx="3" fill="#10B981" fill-opacity="0.6" transform="rotate(-4 484 366)"/>
+  <!-- Laptop Base -->
+  <polygon points="440,468 850,436 910,552 460,596" fill="#2B303B" stroke="#475569" stroke-width="2"/>
+  <polygon points="620,536 740,524 756,554 636,568" fill="#1E232B"/>
+
+  <!-- Ethernet cable plugged in -->
+  <path d="M261 510 C270 610, 380 590, 466 530" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Notebook & Coffee cup -->
+  <rect x="935" y="456" width="170" height="124" rx="8" fill="#F5F5F4" transform="rotate(-6 935 456)"/>
+  <circle cx="1010" cy="364" r="46" fill="#27272A" stroke="#52525B" stroke-width="3"/>
+  <circle cx="1010" cy="364" r="34" fill="#6F4E37"/>
+
+  <rect x="36" y="36" width="380" height="44" rx="22" fill="#111214" fill-opacity="0.9" stroke="#C88A4B" stroke-opacity="0.5"/>
+  <text x="60" y="63" fill="#F5F5F4" font-family="Inter, sans-serif" font-size="14" font-weight="600">Dedicated Individual Workstations · Wi-Fi + Ethernet</text>
+</svg>
