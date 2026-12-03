@@ -84,7 +84,7 @@ Guiding rules: build on the existing Express + PostgreSQL + React code; do not r
 | # | Task | Required changes | Pri | Acceptance | Status |
 |---|---|---|---|---|---|
 | 8.1 | `PLAT-08` Monorepo | npm workspaces: `apps/api` (current server), `apps/web` (current client), `packages/types`, `packages/validation` (shared Zod), `packages/api` (typed client + TanStack Query hooks), `packages/ui` (tokens) | P1 | Web + API build from root; no duplicated types | TODO |
-| 8.2 | `UI-02` Design re-theme | Spec §16 palette (warm white, charcoal text, deep brown / muted blue / forest green accents), Manrope/Inter, semantic tokens in `packages/ui` | P1 | Token-only colours; WCAG AA contrast | PARKED (branch `feature/warm-white-redesign`) |
+| 8.2 | `UI-02` Web app redesign | New design plan agreed first (spec §16 warm-white palette is the starting reference); semantic colour tokens (in `packages/ui` once 8.1 exists) | P1 | Token-only colours; WCAG AA contrast | TODO |
 | 8.3 | `MOB-01` Expo app (Android + iOS) | Expo Router, bottom tabs, seat map, Razorpay React Native SDK, push via `expo-notifications`/FCM | P1 | Book + pay on a physical Android and iPhone | TODO |
 | 8.4 | `UI-06` Next.js migration (web) | Evaluate after 8.1; SSR for Home/Events SEO | P3 | Lighthouse ≥ 90 mobile | TODO |
 
@@ -109,6 +109,6 @@ Guiding rules: build on the existing Express + PostgreSQL + React code; do not r
 2. **Dependency fixes (suggested):** `PLAT-12` (9.8).
 3. **Automation:** `PLAT-05` CI (1.12) → `PLAT-06` Docker Compose (1.13).
 4. **Cross-platform:** `PLAT-08` monorepo (8.1) → `MOB-01` Expo app (8.3).
-5. **Design, once the features are complete:** `UI-02` warm-white redesign (8.2), resuming branch `feature/warm-white-redesign`.
+5. **Design, once the features are complete:** `UI-02` redesign (8.2), starting from a fresh design plan.
 
 Blocked on StemUp: `PAY-09` Razorpay keys (3.1, needs PAN/KYC) and `CORE-07` real seating arrangement (2.4).

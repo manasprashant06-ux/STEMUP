@@ -156,7 +156,7 @@ Last updated: 3 December 2026.
 | ID | Feature | Status | Roadmap | Code | Tests | Notes |
 |---|---|---|---|---|---|---|
 | UI-01 | Responsive web app with 7 main routes plus Admin, mobile menu | Done | 1.10 | `client/src/App.tsx`, `Navbar.tsx`, `Footer.tsx` | — | |
-| UI-02 | Warm-white redesign with colour tokens (spec §16) | Parked | 8.2 | branch `feature/warm-white-redesign` | — | Paused until the remaining features are built; `DESIGN_SYSTEM.md` still describes the dark theme |
+| UI-02 | Web app redesign from a fresh design plan, built on colour tokens | Planned | 8.2 | `client/src/**`, `client/tailwind.config.js`, `DESIGN_SYSTEM.md` | — | Starts after the remaining features are built. Begin with a new design plan to agree first; spec §16 (warm white, earthy accents) is a reference, not a constraint. `DESIGN_SYSTEM.md` still describes the current dark theme |
 | UI-03 | Shared data layer with caching (TanStack Query) | Planned | 8.1 | `client/src/lib/api.ts` | — | |
 | UI-04 | Split the largest pages (Profile ~900 lines, Admin ~500 lines) into components | Planned | — | `ProfilePage.tsx`, `AdminDashboardPage.tsx` | — | Technical debt from the audit |
 | UI-05 | Route-level code splitting and responsive room images | Planned | 9.6 | `client/src/App.tsx`, `client/public/images` | — | |
@@ -194,6 +194,6 @@ Last updated: 3 December 2026.
 2. **Dependency fixes (suggested, not yet scheduled):** PLAT-12
 3. **Automation:** PLAT-05 → PLAT-06
 4. **Cross-platform:** PLAT-08 → MOB-01
-5. **Design, once the features are complete:** UI-02 (resume `feature/warm-white-redesign`)
+5. **Design, once the features are complete:** UI-02, starting from a fresh design plan
 
 How to pick up a feature: see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
