@@ -154,6 +154,8 @@ function SeatButton({
       type="button"
       disabled={!isAvailable || readOnly}
       onClick={onClick}
+      aria-label={`Seat ${seat.seatCode}, ${seat.zone.replace('_', ' ')}, ${selected ? 'selected' : seat.status}`}
+      aria-pressed={selected}
       title={`Seat ${seat.seatCode} (${seat.zone.replace('_', ' ')}) — ${seat.status}`}
       className={`group relative flex h-10 items-center justify-center rounded-lg border font-mono text-xs transition ${cls}`}
     >

@@ -174,8 +174,8 @@ export function BookSeatPage() {
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           {/* Date, Time & Duration Controls */}
           <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
@@ -321,7 +321,7 @@ export function BookSeatPage() {
         </div>
 
         {/* Sticky Checkout Summary */}
-        <div className="lg:col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <div className="sticky top-28 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-5">
             <h2 className="font-display text-xl font-bold text-stone-100">Reservation Summary</h2>
 
