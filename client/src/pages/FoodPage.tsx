@@ -6,7 +6,8 @@ import { apiFetch, formatIstDateTime } from '../lib/api';
 import { BookingDetail, FoodItem } from '../types';
 
 export function FoodPage() {
-  const { user, quickDemoLogin } = useAuth();
+  const { user, quickDemoLogin, authConfig, loading: authLoading } = useAuth();
+  const [bookingsLoaded, setBookingsLoaded] = useState(false);
   const [menu, setMenu] = useState<FoodItem[]>([]);
   const [bookings, setBookings] = useState<BookingDetail[]>([]);
   const [selectedBookingId, setSelectedBookingId] = useState('');
@@ -20,17 +21,21 @@ export function FoodPage() {
     const mRes = await apiFetch<{ items: FoodItem[] }>('/food/menu');
     setMenu(mRes.items);
     if (user) {
+      setBookingsLoaded(false);
       const bRes = await apiFetch<{ bookings: BookingDetail[] }>('/bookings/my');
       const eligible = bRes.bookings.filter((b) => ['confirmed', 'awaiting_payment', 'approved'].includes(b.status));
       setBookings(eligible);
       if (eligible.length > 0 && !selectedBookingId) {
         setSelectedBookingId(eligible[0].id);
       }
+      setBookingsLoaded(true);
     }
   };
 
   useEffect(() => {
-    load().catch(console.error);
+    load()
+      .catch(console.error)
+      .finally(() => setBookingsLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
@@ -40,7 +45,7 @@ export function FoodPage() {
     setError(null);
     setStatusMsg(null);
     if (!user) {
-      await quickDemoLogin('student');
+      setError('Please sign in first to attach food to your booking.');
       return;
     }
     const items = Object.entries(quantities)
@@ -164,15 +169,26 @@ export function FoodPage() {
               Attach Meal to Booking
             </h2>
 
-            {!user ? (
+            {authLoading || (user && !bookingsLoaded) ? (
+              <div className="space-y-2" aria-busy="true" aria-label="Loading your bookings">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-white/10" />
+                <div className="h-9 w-full animate-pulse rounded-xl bg-white/5" />
+              </div>
+            ) : !user ? (
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-xs text-stone-300 space-y-2">
                 <p>Sign in or book a seat first to attach homemade food to your session.</p>
-                <button
-                  onClick={() => quickDemoLogin('student')}
-                  className="rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-charcoal-950"
-                >
-                  Quick Sign-In as Student
-                </button>
+                {authConfig?.demoMode ? (
+                  <button
+                    onClick={() => quickDemoLogin('student').catch(() => undefined)}
+                    className="rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-charcoal-950"
+                  >
+                    Demo sign-in as student
+                  </button>
+                ) : (
+                  <Link to="/profile" className="inline-block rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-charcoal-950">
+                    Sign in
+                  </Link>
+                )}
               </div>
             ) : bookings.length === 0 ? (
               <div className="rounded-xl border border-white/10 bg-[#111214] p-4 text-xs text-stone-400 space-y-2">
