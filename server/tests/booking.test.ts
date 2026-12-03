@@ -6,6 +6,38 @@ import { DEMO_USERS, seedDatabase } from '../src/db/seed.js';
 import { signAuthToken } from '../src/middleware/auth.js';
 import { getUpcomingIstDate, parseIstDateTime } from '../src/utils/time.js';
 
+
+type TestApp = ReturnType<typeof createApp>;
+
+/**
+ * Pays through the real server flow: initiate (server-computed amount) → local sandbox
+ * gateway (signed response) → /payments/verify (signature checked) or /payments/failed.
+ */
+async function payViaGateway(
+  app: TestApp,
+  token: string,
+  body: { bookingId: string; method?: string; idempotencyKey: string; outcome: 'success' | 'failure'; failureReason?: string; payDepositOnly?: boolean }
+) {
+  const init = await request(app)
+    .post('/api/payments/initiate')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ bookingId: body.bookingId, method: body.method ?? 'upi', idempotencyKey: body.idempotencyKey, payDepositOnly: body.payDepositOnly });
+  if (init.status !== 201) return init;
+  const gw = await request(app)
+    .post('/api/payments/sandbox/checkout')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ gatewayOrderId: init.body.gateway_order_id, outcome: body.outcome });
+  if (body.outcome === 'failure') {
+    return request(app)
+      .post('/api/payments/failed')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ gatewayOrderId: init.body.gateway_order_id, reason: body.failureReason });
+  }
+  const verify = { gatewayOrderId: gw.body.gatewayOrderId, gatewayPaymentId: gw.body.gatewayPaymentId, signature: gw.body.signature };
+  const res = await request(app).post('/api/payments/verify').set('Authorization', `Bearer ${token}`).send(verify);
+  return Object.assign(res, { verifyBody: verify });
+}
+
 describe('StemUp Smart Room Booking Platform — 16 Mandatory Scenarios', () => {
   let db: DbAdapter;
   let app: ReturnType<typeof createApp>;
@@ -51,10 +83,7 @@ describe('StemUp Smart Room Booking Platform — 16 Mandatory Scenarios', () => 
     expect(createRes.body.status).toBe('awaiting_payment');
     expect(createRes.body.seat_count).toBe(1);
 
-    const payRes = await request(app)
-      .post('/api/payments/callback')
-      .set('Authorization', `Bearer ${studentToken}`)
-      .send({
+    const payRes = await payViaGateway(app, studentToken, {
         bookingId: createRes.body.id,
         method: 'upi',
         idempotencyKey: 'tc01-pay-1',
@@ -270,10 +299,7 @@ describe('StemUp Smart Room Booking Platform — 16 Mandatory Scenarios', () => 
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ quotedPriceInr: 12000, depositRequiredInr: 4000 });
 
-    await request(app)
-      .post('/api/payments/callback')
-      .set('Authorization', `Bearer ${organizerToken}`)
-      .send({
+    await payViaGateway(app, organizerToken, {
         bookingId: evId,
         method: 'upi',
         idempotencyKey: 'tc08-event-pay',
@@ -359,10 +385,7 @@ describe('StemUp Smart Room Booking Platform — 16 Mandatory Scenarios', () => 
       .send({ startAt: slotStart, endAt: slotEnd, durationType: '2h', seatIds: [11, 12] });
     const bookingId = createRes.body.id;
 
-    await request(app)
-      .post('/api/payments/callback')
-      .set('Authorization', `Bearer ${studentToken}`)
-      .send({ bookingId, method: 'card', idempotencyKey: 'tc11-pay', outcome: 'success' });
+    await payViaGateway(app, studentToken, { bookingId, method: 'card', idempotencyKey: 'tc11-pay', outcome: 'success' });
 
     const cancelRes = await request(app)
       .post(`/api/bookings/${bookingId}/cancel`)
@@ -386,10 +409,7 @@ describe('StemUp Smart Room Booking Platform — 16 Mandatory Scenarios', () => 
       .send({ startAt: slotStart, endAt: slotEnd, durationType: '2h', seatIds: [15] });
     const bookingId = createRes.body.id;
 
-    const failRes = await request(app)
-      .post('/api/payments/callback')
-      .set('Authorization', `Bearer ${studentToken}`)
-      .send({
+    const failRes = await payViaGateway(app, studentToken, {
         bookingId,
         method: 'upi',
         idempotencyKey: 'tc12-fail',
@@ -410,15 +430,24 @@ describe('StemUp Smart Room Booking Platform — 16 Mandatory Scenarios', () => 
       .send({ startAt: slotStart, endAt: slotEnd, durationType: '2h', seatIds: [16] });
     const bookingId = createRes.body.id;
 
-    const first = await request(app)
-      .post('/api/payments/callback')
-      .set('Authorization', `Bearer ${studentToken}`)
-      .send({ bookingId, method: 'upi', idempotencyKey: 'tc13-idem-key', outcome: 'success' });
+    const first = await payViaGateway(app, studentToken, { bookingId, method: 'upi', idempotencyKey: 'tc13-idem-key', outcome: 'success' });
 
+    // Replay the exact same gateway response (duplicate callback) — must not double-settle.
     const duplicate = await request(app)
-      .post('/api/payments/callback')
+      .post('/api/payments/verify')
       .set('Authorization', `Bearer ${studentToken}`)
-      .send({ bookingId, method: 'upi', idempotencyKey: 'tc13-idem-key', outcome: 'success' });
+      .send((first as unknown as { verifyBody: object }).verifyBody);
+    // Re-submitting the same initiate key returns the same payment, not a new charge.
+    const reinit = await request(app)
+      .post('/api/payments/initiate')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ bookingId, method: 'upi', idempotencyKey: 'tc13-idem-key' });
+    expect(reinit.body.id).toBe(first.body.payment.id);
+    const paidCount = await db.query<{ c: number }>(
+      `SELECT COUNT(*)::int AS c FROM payments WHERE booking_id = $1 AND status = 'paid'`,
+      [bookingId]
+    );
+    expect(paidCount.rows[0].c).toBe(1);
 
     expect(first.body.idempotentReplay).toBe(false);
     expect(duplicate.body.idempotentReplay).toBe(true);
