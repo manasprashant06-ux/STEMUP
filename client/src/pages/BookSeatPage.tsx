@@ -24,7 +24,7 @@ function computeEndTime(startTime: string, hours: number): string {
 }
 
 export function BookSeatPage() {
-  const { user, quickDemoLogin } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [dateStr, setDateStr] = useState(() => getNextWeekdayDateStr());
@@ -92,7 +92,9 @@ export function BookSeatPage() {
   const handleReserve = async () => {
     setError(null);
     if (!user) {
-      await quickDemoLogin('student');
+      setError('Please sign in to reserve seats.');
+      navigate('/profile');
+      return;
     }
     if (selectedSeatIds.length === 0) {
       setError('Please select at least 1 available seat from the 48-seat map.');
