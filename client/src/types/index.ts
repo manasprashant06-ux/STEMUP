@@ -19,6 +19,8 @@ export interface AuthConfig {
   googleClientId: string | null;
   demoGoogleEnabled: boolean;
   demoOtpEnabled: boolean;
+  /** True only when the server runs with DEMO_MODE=true (never in production). */
+  demoMode: boolean;
 }
 
 export interface RoomInfo {

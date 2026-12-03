@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Building2, CalendarCheck, CheckCircle2, AlertTriangle, Users, Repeat } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, getNextWeekdayDateStr } from '../lib/api';
@@ -24,7 +25,8 @@ interface ConflictReport {
 }
 
 export function BookRoomPage() {
-  const { user, quickDemoLogin } = useAuth();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const defaultStart = getNextWeekdayDateStr();
 
   const [organizationName, setOrganizationName] = useState('Koders Academy Jayanagar');
@@ -80,7 +82,9 @@ export function BookRoomPage() {
     setSubmitting(true);
     try {
       if (!user) {
-        await quickDemoLogin('institution');
+        setError('Please sign in (or create an institution account) to submit a booking request.');
+        navigate('/profile');
+        return;
       }
       const effectiveDays =
         startDate === endDate ? [new Date(`${startDate}T10:00:00+05:30`).getDay()] : daysOfWeek;

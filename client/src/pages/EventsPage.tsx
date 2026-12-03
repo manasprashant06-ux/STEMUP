@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Calendar, CheckCircle2, Sparkles, Ticket, Users, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, formatIstDateTime, getNextSaturdayDateStr, istInputToIso } from '../lib/api';
@@ -16,7 +17,8 @@ const EVENT_CATEGORIES = [
 ];
 
 export function EventsPage() {
-  const { user, quickDemoLogin } = useAuth();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [tab, setTab] = useState<'discover' | 'host'>('discover');
   const [events, setEvents] = useState<PublishedEvent[]>([]);
   const [rsvpEvent, setRsvpEvent] = useState<PublishedEvent | null>(null);
@@ -80,7 +82,9 @@ export function EventsPage() {
     setHostMsg(null);
     try {
       if (!user) {
-        await quickDemoLogin('organizer');
+        setError('Please sign in (or create an organizer account) to request the room for an event.');
+        navigate('/profile');
+        return;
       }
       const created = await apiFetch<{ booking_code: string }>('/events/requests', {
         method: 'POST',

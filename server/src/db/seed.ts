@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
+import { env } from '../config/env.js';
 import { DbAdapter } from './client.js';
 import { getUpcomingIstDate, parseIstDateTime } from '../utils/time.js';
 
@@ -11,33 +12,77 @@ export const DEMO_USERS = {
   admin: '55555555-5555-4555-8555-555555555555',
 };
 
-export async function seedDatabase(db: DbAdapter, options?: { minimal?: boolean }): Promise<void> {
-  const roomPhotos = [
-    {
-      url: '/images/room-hero.jpg',
-      title: 'Main 48-Seat Classroom & Seminar View',
-      caption: 'Actual photo: warm wood desks, ergonomic chairs, A/C, and front presentation display in our single bookable Jayanagar room.',
-    },
-    {
-      url: '/images/room-workstations.svg',
-      title: 'Individual Study Desks with Power & Ethernet',
-      caption: 'Dedicated laptop connectivity and quiet study ergonomics at every seat.',
-    },
-    {
-      url: '/images/karnataka-food.svg',
-      title: 'Optional Karnataka Homemade Food',
-      caption: 'Freshly prepared Ragi Mudde, Anna-Sambar, and traditional palya served to your schedule.',
-    },
-  ];
-
-  const existingRoom = await db.query<{ id: number; photos?: Array<{ url?: string }> }>('SELECT id, photos FROM rooms WHERE id = 1');
-  if (existingRoom.rowCount > 0) {
-    const firstUrl = existingRoom.rows[0]?.photos?.[0]?.url;
-    if (firstUrl === '/images/room-hero.svg') {
-      await db.query(`UPDATE rooms SET photos = $1::jsonb WHERE id = 1`, [JSON.stringify(roomPhotos)]);
-    }
-    return;
+/**
+ * Seeds core reference data (room, 48 seats, hours, pricing, settings, menu) on an empty database.
+ * Demo accounts and sample bookings are only created when demo data is requested
+ * (SEED_DEMO_DATA=true / DEMO_MODE=true, or tests). The production administrator is created
+ * from ADMIN_EMAIL + ADMIN_PASSWORD instead of a hard-coded password.
+ */
+export async function seedDatabase(
+  db: DbAdapter,
+  options?: { minimal?: boolean; demoData?: boolean }
+): Promise<void> {
+  const withDemoData = options?.demoData ?? (options?.minimal ? true : env.seedDemoData);
+  const existingRoomRes = await db.query<{ id: number }>('SELECT id FROM rooms WHERE id = 1');
+  if (existingRoomRes.rowCount === 0) {
+    await seedCoreData(db);
+  } else {
+    await refreshLegacyRoomPhotos(db);
   }
+  await bootstrapAdminFromEnv(db);
+
+  if (!withDemoData) return;
+  const demoExists = await db.query('SELECT id FROM users WHERE id = $1', [DEMO_USERS.student]);
+  if (demoExists.rowCount > 0) return;
+  await seedDemoData(db, { minimal: options?.minimal ?? false });
+}
+
+async function bootstrapAdminFromEnv(db: DbAdapter): Promise<void> {
+  const { email, password, phone, fullName } = env.adminBootstrap;
+  if (!email || !password) return;
+  if (password.length < 12) {
+    throw new Error('ADMIN_PASSWORD must be at least 12 characters long.');
+  }
+  const cleanEmail = email.trim().toLowerCase();
+  const existing = await db.query<{ id: string }>('SELECT id FROM users WHERE LOWER(email) = $1', [cleanEmail]);
+  if (existing.rowCount > 0) return;
+  const hash = await bcrypt.hash(password, 12);
+  await db.query(
+    `INSERT INTO users (id, full_name, phone, email, password_hash, auth_provider, phone_verified, email_verified, role, organization_name)
+     VALUES ($1, $2, $3, $4, $5, 'email', FALSE, TRUE, 'admin', 'StemUp Jayanagar')`,
+    [uuidv4(), fullName, phone || null, cleanEmail, hash]
+  );
+  console.log(`[StemUp] Administrator account created for ${cleanEmail}`);
+}
+
+const ROOM_PHOTOS = [
+  {
+    url: '/images/room-hero.jpg',
+    title: 'Main 48-Seat Classroom & Seminar View',
+    caption: 'Actual photo: warm wood desks, ergonomic chairs, A/C, and front presentation display in our single bookable Jayanagar room.',
+  },
+  {
+    url: '/images/room-workstations.svg',
+    title: 'Individual Study Desks with Power & Ethernet',
+    caption: 'Dedicated laptop connectivity and quiet study ergonomics at every seat.',
+  },
+  {
+    url: '/images/karnataka-food.svg',
+    title: 'Optional Karnataka Homemade Food',
+    caption: 'Freshly prepared Ragi Mudde, Anna-Sambar, and traditional palya served to your schedule.',
+  },
+];
+
+async function refreshLegacyRoomPhotos(db: DbAdapter): Promise<void> {
+  const existingRoom = await db.query<{ photos?: Array<{ url?: string }> }>('SELECT photos FROM rooms WHERE id = 1');
+  const firstUrl = existingRoom.rows[0]?.photos?.[0]?.url;
+  if (firstUrl === '/images/room-hero.svg') {
+    await db.query(`UPDATE rooms SET photos = $1::jsonb WHERE id = 1`, [JSON.stringify(ROOM_PHOTOS)]);
+  }
+}
+
+async function seedCoreData(db: DbAdapter): Promise<void> {
+  const roomPhotos = ROOM_PHOTOS;
 
   await db.query(
     `INSERT INTO rooms (id, name, tagline, description, address, capacity, timezone, amenities, photos)
@@ -183,10 +228,8 @@ export async function seedDatabase(db: DbAdapter, options?: { minimal?: boolean 
       quota: 60,
     },
   ];
-  const foodIds: string[] = [];
   for (const item of menuItems) {
     const id = uuidv4();
-    foodIds.push(id);
     await db.query(
       `INSERT INTO food_items (id, name, category, description, price_inr, is_vegetarian, daily_quota, daily_remaining, is_available, image_url)
        VALUES ($1, $2, $3, $4, $5, TRUE, $6, $6, TRUE, '/images/karnataka-food.svg')`,
@@ -194,7 +237,13 @@ export async function seedDatabase(db: DbAdapter, options?: { minimal?: boolean 
     );
   }
 
-  // Demo users
+}
+
+async function seedDemoData(db: DbAdapter, options: { minimal: boolean }): Promise<void> {
+  const foodIdsRes = await db.query<{ id: string }>(`SELECT id FROM food_items ORDER BY created_at ASC, name ASC`);
+  const foodIds = foodIdsRes.rows.map((r) => r.id);
+
+  // Demo users (DEMO DATA ONLY — never seeded unless demo data is explicitly enabled)
   const demoPassHash = await bcrypt.hash('StemUp@2026', 8);
   const users = [
     [DEMO_USERS.student, 'Ananya Rao', '+919845011111', 'ananya@student.in', 'student', 'BMS College of Engineering'],
@@ -212,7 +261,7 @@ export async function seedDatabase(db: DbAdapter, options?: { minimal?: boolean 
     );
   }
 
-  if (options?.minimal) {
+  if (options.minimal) {
     return;
   }
 

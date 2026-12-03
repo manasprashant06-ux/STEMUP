@@ -186,6 +186,10 @@ function verifyTokenWithJwk(idToken: string, jwk: GoogleJwk, expectedClientId: s
   }
 }
 
+function hashOtp(normalizedPhone: string, code: string): string {
+  return crypto.createHmac('sha256', env.jwtSecret).update(`${normalizedPhone}:${code}`).digest('hex');
+}
+
 export async function requestPhoneOtp(
   db: DbClient,
   params: { phone: string; purpose?: 'auth' | 'signup' | 'login' | 'phone_link' }
@@ -199,14 +203,23 @@ export async function requestPhoneOtp(
     [normalizedPhone, purpose]
   );
 
-  const code = env.allowDemoOtp ? '123456' : String(crypto.randomInt(100000, 1000000));
+  if (!env.allowDemoOtp && !env.smsProvider) {
+    throw new AppError(
+      503,
+      'OTP_DELIVERY_NOT_CONFIGURED',
+      'Mobile OTP sign-in is not available yet. Please sign in with email or Google.'
+    );
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
   await db.query(
     `INSERT INTO otp_codes (id, phone, code, purpose, attempts, expires_at, consumed)
      VALUES ($1, $2, $3, $4, 0, $5, FALSE)`,
-    [uuidv4(), normalizedPhone, code, purpose, expiresAt.toISOString()]
+    [uuidv4(), normalizedPhone, hashOtp(normalizedPhone, code), purpose, expiresAt.toISOString()]
   );
+  // TODO(Phase 9): deliver `code` through the configured SMS provider (SMS_PROVIDER) when not in demo mode.
 
   const existingUser = await db.query<{ id: string; full_name: string }>(
     `SELECT id, full_name FROM users WHERE phone = $1`,
@@ -253,7 +266,9 @@ async function consumeAndValidateOtp(
     throw new AppError(429, 'OTP_ATTEMPTS_EXCEEDED', 'Too many failed OTP attempts. Request a new code.');
   }
 
-  if (row.code !== otp.trim()) {
+  const expected = Buffer.from(row.code);
+  const actual = Buffer.from(hashOtp(normalizedPhone, otp.trim()));
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
     await tx.query(`UPDATE otp_codes SET attempts = attempts + 1 WHERE id = $1`, [row.id]);
     throw new AppError(401, 'INVALID_OTP', 'Incorrect OTP code');
   }
@@ -280,6 +295,14 @@ export async function verifyPhoneOtpAndAuth(
     await consumeAndValidateOtp(tx, normalizedPhone, params.otp, purpose);
 
     const existingRes = await tx.query<DbUserRow>(`SELECT * FROM users WHERE phone = $1`, [normalizedPhone]);
+
+    if (existingRes.rowCount > 0 && existingRes.rows[0].role === 'admin' && env.allowDemoOtp) {
+      throw new AppError(
+        403,
+        'ADMIN_PASSWORD_REQUIRED',
+        'Administrator accounts must sign in with email and password.'
+      );
+    }
 
     if (existingRes.rowCount > 0) {
       const existing = existingRes.rows[0];
@@ -435,6 +458,13 @@ export async function authenticateWithGoogle(
 
     if (userRes.rowCount > 0) {
       const existing = userRes.rows[0];
+      if (existing.role === 'admin' && !env.googleClientId) {
+        throw new AppError(
+          403,
+          'ADMIN_PASSWORD_REQUIRED',
+          'Administrator accounts must sign in with email and password.'
+        );
+      }
       await tx.query(
         `UPDATE users
          SET avatar_url = COALESCE($1, avatar_url),

@@ -48,19 +48,21 @@ interface AuthContextValue {
     organizationName?: string;
     role?: PublicRole;
   }) => Promise<User>;
-  quickDemoLogin: (role: 'student' | 'professional' | 'institution' | 'organizer' | 'admin') => Promise<User>;
+  quickDemoLogin: (role: DemoRole) => Promise<User>;
   refreshUser: () => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const DEMO_CREDENTIALS: Record<string, { email: string; password: string }> = {
+// Demo accounts exist only when the server seeds demo data (DEMO_MODE=true). The administrator
+// account is intentionally NOT listed: admins always sign in with their own credentials.
+export type DemoRole = 'student' | 'professional' | 'institution' | 'organizer';
+const DEMO_CREDENTIALS: Record<DemoRole, { email: string; password: string }> = {
   student: { email: 'ananya@student.in', password: 'StemUp@2026' },
   professional: { email: 'rohan@dev.in', password: 'StemUp@2026' },
   institution: { email: 'coordinator@koders.edu', password: 'StemUp@2026' },
   organizer: { email: 'events@blrcircle.org', password: 'StemUp@2026' },
-  admin: { email: 'admin@stemup.in', password: 'StemUp@2026' },
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -182,7 +184,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return updated;
   };
 
-  const quickDemoLogin = async (role: 'student' | 'professional' | 'institution' | 'organizer' | 'admin') => {
+  const quickDemoLogin = async (role: DemoRole) => {
+    if (!authConfig?.demoMode) {
+      throw new Error('Demo accounts are not available on this server.');
+    }
     const cred = DEMO_CREDENTIALS[role];
     return loginWithEmail(cred.email, cred.password);
   };

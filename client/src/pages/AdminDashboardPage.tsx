@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   BarChart3,
   CalendarOff,
@@ -17,7 +18,7 @@ import { BookingDetail, FoodItem, PricingRule } from '../types';
 type AdminTab = 'overview' | 'approvals' | 'blackouts' | 'pricing' | 'food' | 'audit';
 
 export function AdminDashboardPage() {
-  const { user, quickDemoLogin } = useAuth();
+  const { user } = useAuth();
   const [tab, setTab] = useState<AdminTab>('overview');
 
   const [kpis, setKpis] = useState<Record<string, number>>({});
@@ -79,12 +80,12 @@ export function AdminDashboardPage() {
         <ShieldCheck className="mx-auto h-12 w-12 text-wood-400" />
         <h1 className="font-display text-2xl font-bold text-stone-100">Administrator Dashboard</h1>
         <p className="text-sm text-stone-400">Sign in with StemUp Admin privileges to manage the 48-seat room, pricing, approvals, blackouts, and Karnataka food prep.</p>
-        <button
-          onClick={() => quickDemoLogin('admin')}
-          className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-charcoal-950"
+        <Link
+          to="/profile"
+          className="inline-block rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-charcoal-950"
         >
-          Switch to Demo Admin
-        </button>
+          Sign in as administrator
+        </Link>
       </div>
     );
   }

@@ -10,7 +10,7 @@ import {
   Smartphone,
   UserCheck,
 } from 'lucide-react';
-import { PublicRole, useAuth } from '../context/AuthContext';
+import { DemoRole, PublicRole, useAuth } from '../context/AuthContext';
 import { apiFetch, formatIstDateTime } from '../lib/api';
 
 declare global {
@@ -872,13 +872,14 @@ export function ProfilePage() {
         )}
       </div>
 
+      {authConfig?.demoMode && (
       <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-3 h-fit">
         <div className="flex items-center gap-2 font-display text-lg font-bold text-stone-100">
           <ShieldCheck className="h-5 w-5 text-wood-400" />
           Instant Role Demo Access
         </div>
         <p className="text-xs text-stone-400">
-          Explore StemUp immediately as a Student, Institution Coordinator, Event Organizer, or StemUp Operations Admin:
+          Demo mode is on for this server. Explore StemUp as a sample Student, Professional, Institution Coordinator or Event Organizer:
         </p>
         <div className="space-y-2 pt-2">
           {[
@@ -886,11 +887,10 @@ export function ProfilePage() {
             { role: 'professional', label: 'Rohan Kulkarni · Young Professional' },
             { role: 'institution', label: 'Koders Academy · Institution' },
             { role: 'organizer', label: 'Bengaluru Tech Circle · Organizer' },
-            { role: 'admin', label: 'StemUp Admin · Room Controller' },
           ].map((item) => (
             <button
               key={item.role}
-              onClick={() => quickDemoLogin(item.role as 'student' | 'professional' | 'institution' | 'organizer' | 'admin')}
+              onClick={() => quickDemoLogin(item.role as DemoRole).catch(() => undefined)}
               className="w-full rounded-xl border border-white/10 bg-[#111214] px-4 py-2.5 text-left text-xs font-medium text-stone-200 hover:border-amber-400/50 transition"
             >
               {item.label}
@@ -898,6 +898,7 @@ export function ProfilePage() {
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }

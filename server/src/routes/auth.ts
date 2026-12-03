@@ -24,6 +24,7 @@ export function createAuthRouter(db: DbAdapter) {
       googleClientId: env.googleClientId || null,
       demoGoogleEnabled: env.allowDemoGoogle,
       demoOtpEnabled: env.allowDemoOtp,
+      demoMode: env.demoMode,
     });
   });
 

@@ -14,7 +14,7 @@ const NAV_ITEMS = [
 ];
 
 export function Navbar() {
-  const { user, quickDemoLogin } = useAuth();
+  const { user, quickDemoLogin, authConfig } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -28,9 +28,10 @@ export function Navbar() {
               <strong className="text-stone-200">1 Designated Room · 48 Seats</strong> · 2nd Floor, Achyuta Nilaya, 4th Block, Jayanagar, Bengaluru
             </span>
           </div>
+          {authConfig?.demoMode && (
           <div className="hidden items-center gap-2 sm:flex">
-            <span className="text-stone-500">Quick Switch:</span>
-            {(['student', 'institution', 'organizer', 'admin'] as const).map((role) => (
+            <span className="text-stone-500">Demo accounts:</span>
+            {(['student', 'institution', 'organizer'] as const).map((role) => (
               <button
                 key={role}
                 onClick={() => quickDemoLogin(role)}
@@ -44,6 +45,7 @@ export function Navbar() {
               </button>
             ))}
           </div>
+          )}
         </div>
       </div>
 
