@@ -1,0 +1,7 @@
+node_modules/
+dist/
+data/
+.env
+*.log
+.audit-src.tgz
+_to_delete/
