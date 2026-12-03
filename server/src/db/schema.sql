@@ -1,0 +1,295 @@
+-- StemUp Smart Room Booking Platform - PostgreSQL Schema
+-- Single Designated Room (48 Seats) | Timezone: Asia/Kolkata
+
+CREATE TABLE IF NOT EXISTS rooms (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  name TEXT NOT NULL,
+  tagline TEXT NOT NULL,
+  description TEXT NOT NULL,
+  address TEXT NOT NULL,
+  capacity INTEGER NOT NULL CHECK (capacity = 48),
+  timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  amenities JSONB NOT NULL DEFAULT '[]'::jsonb,
+  photos JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS seats (
+  id INTEGER PRIMARY KEY,
+  room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  seat_code TEXT UNIQUE NOT NULL,
+  row_label TEXT NOT NULL,
+  col_number INTEGER NOT NULL CHECK (col_number BETWEEN 1 AND 8),
+  zone TEXT NOT NULL CHECK (zone IN ('front_focus', 'center_collaborative', 'rear_quiet')),
+  has_ethernet BOOLEAN NOT NULL DEFAULT TRUE,
+  has_power_outlet BOOLEAN NOT NULL DEFAULT TRUE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  phone TEXT UNIQUE,
+  email TEXT UNIQUE,
+  password_hash TEXT,
+  auth_provider TEXT NOT NULL DEFAULT 'local' CHECK (auth_provider IN ('phone', 'google', 'email', 'local')),
+  google_sub TEXT UNIQUE,
+  avatar_url TEXT,
+  phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  role TEXT NOT NULL CHECK (role IN ('student', 'professional', 'institution', 'organizer', 'admin')),
+  organization_name TEXT,
+  last_login_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Idempotent column upgrades for existing local/PostgreSQL databases
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'local';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email)) WHERE email IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS otp_codes (
+  id UUID PRIMARY KEY,
+  phone TEXT NOT NULL,
+  code TEXT NOT NULL,
+  purpose TEXT NOT NULL DEFAULT 'auth' CHECK (purpose IN ('auth', 'signup', 'login', 'phone_link')),
+  attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  consumed BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'auth';
+ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_otp_codes_phone_created ON otp_codes (phone, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS operating_hours (
+  day_of_week INTEGER PRIMARY KEY CHECK (day_of_week BETWEEN 0 AND 6),
+  day_name TEXT NOT NULL,
+  open_time TEXT NOT NULL,
+  close_time TEXT NOT NULL,
+  is_open BOOLEAN NOT NULL DEFAULT TRUE,
+  weekend_event_only BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS blackout_slots (
+  id UUID PRIMARY KEY,
+  room_id INTEGER NOT NULL DEFAULT 1 REFERENCES rooms(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  reason TEXT,
+  start_at TIMESTAMPTZ NOT NULL,
+  end_at TIMESTAMPTZ NOT NULL,
+  created_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (end_at > start_at)
+);
+
+CREATE INDEX IF NOT EXISTS idx_blackout_slots_time ON blackout_slots (start_at, end_at);
+
+CREATE TABLE IF NOT EXISTS pricing_rules (
+  id SERIAL PRIMARY KEY,
+  rule_key TEXT UNIQUE NOT NULL,
+  label TEXT NOT NULL,
+  booking_category TEXT NOT NULL CHECK (booking_category IN ('individual', 'institutional', 'event')),
+  duration_type TEXT NOT NULL,
+  price_inr INTEGER NOT NULL CHECK (price_inr >= 0),
+  discount_percent INTEGER NOT NULL DEFAULT 0 CHECK (discount_percent BETWEEN 0 AND 100),
+  description TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS system_settings (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS recurring_series (
+  id UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  organization_name TEXT NOT NULL,
+  title TEXT NOT NULL,
+  booking_type TEXT NOT NULL CHECK (booking_type IN ('institutional_bulk', 'institutional_full_room')),
+  seat_count INTEGER NOT NULL CHECK (seat_count BETWEEN 1 AND 48),
+  days_of_week JSONB NOT NULL,
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  start_time TEXT NOT NULL,
+  end_time TEXT NOT NULL,
+  status TEXT NOT NULL,
+  quoted_total_inr INTEGER NOT NULL DEFAULT 0,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id UUID PRIMARY KEY,
+  booking_code TEXT UNIQUE NOT NULL,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  room_id INTEGER NOT NULL DEFAULT 1 REFERENCES rooms(id),
+  series_id UUID REFERENCES recurring_series(id) ON DELETE SET NULL,
+  booking_type TEXT NOT NULL CHECK (
+    booking_type IN ('individual_seat', 'institutional_bulk', 'institutional_full_room', 'weekend_event')
+  ),
+  duration_type TEXT,
+  is_full_room BOOLEAN NOT NULL DEFAULT FALSE,
+  seat_count INTEGER NOT NULL CHECK (seat_count BETWEEN 1 AND 48),
+  start_at TIMESTAMPTZ NOT NULL,
+  end_at TIMESTAMPTZ NOT NULL,
+  buffer_minutes INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL CHECK (
+    status IN (
+      'draft',
+      'requested',
+      'pending_approval',
+      'approved',
+      'awaiting_payment',
+      'confirmed',
+      'cancelled',
+      'completed',
+      'rejected',
+      'expired'
+    )
+  ),
+  approval_status TEXT NOT NULL CHECK (
+    approval_status IN ('not_required', 'pending', 'approved', 'rejected', 'changes_requested')
+  ),
+  payment_status TEXT NOT NULL CHECK (
+    payment_status IN ('unpaid', 'deposit_paid', 'paid', 'failed', 'refunded', 'partially_refunded')
+  ),
+  room_subtotal_inr INTEGER NOT NULL DEFAULT 0,
+  food_subtotal_inr INTEGER NOT NULL DEFAULT 0,
+  discount_inr INTEGER NOT NULL DEFAULT 0,
+  total_price_inr INTEGER NOT NULL DEFAULT 0,
+  deposit_required_inr INTEGER NOT NULL DEFAULT 0,
+  hold_expires_at TIMESTAMPTZ,
+  cancellation_reason TEXT,
+  refund_amount_inr INTEGER NOT NULL DEFAULT 0,
+  admin_notes TEXT,
+  purpose TEXT,
+  qr_pass_code TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (end_at > start_at)
+);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_time_status ON bookings (start_at, end_at, status);
+CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS booking_seats (
+  id SERIAL PRIMARY KEY,
+  booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  seat_id INTEGER NOT NULL REFERENCES seats(id),
+  UNIQUE (booking_id, seat_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_booking_seats_seat ON booking_seats (seat_id, booking_id);
+
+CREATE TABLE IF NOT EXISTS event_details (
+  booking_id UUID PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE,
+  event_name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL,
+  organizer_name TEXT NOT NULL,
+  organizer_phone TEXT NOT NULL,
+  organizer_email TEXT NOT NULL,
+  expected_audience INTEGER NOT NULL CHECK (expected_audience BETWEEN 1 AND 48),
+  seating_requirements TEXT,
+  technical_requirements TEXT,
+  food_requirements TEXT,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  ticket_price_inr INTEGER NOT NULL DEFAULT 0,
+  public_capacity INTEGER NOT NULL DEFAULT 48 CHECK (public_capacity BETWEEN 1 AND 48)
+);
+
+CREATE TABLE IF NOT EXISTS event_registrations (
+  id UUID PRIMARY KEY,
+  event_booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  attendee_name TEXT NOT NULL,
+  attendee_email TEXT NOT NULL,
+  attendee_phone TEXT NOT NULL,
+  ticket_code TEXT UNIQUE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'registered' CHECK (status IN ('registered', 'checked_in', 'cancelled')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS food_items (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('staple', 'meal', 'rice_dish', 'curry_palya', 'snack', 'beverage')),
+  description TEXT NOT NULL,
+  price_inr INTEGER NOT NULL CHECK (price_inr > 0),
+  is_vegetarian BOOLEAN NOT NULL DEFAULT TRUE,
+  daily_quota INTEGER NOT NULL DEFAULT 40,
+  daily_remaining INTEGER NOT NULL DEFAULT 40,
+  is_available BOOLEAN NOT NULL DEFAULT TRUE,
+  image_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS food_orders (
+  id UUID PRIMARY KEY,
+  booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  serving_time TIMESTAMPTZ NOT NULL,
+  status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('pending', 'confirmed', 'preparing', 'served', 'cancelled')),
+  total_inr INTEGER NOT NULL DEFAULT 0,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS food_order_items (
+  id UUID PRIMARY KEY,
+  food_order_id UUID NOT NULL REFERENCES food_orders(id) ON DELETE CASCADE,
+  food_item_id UUID NOT NULL REFERENCES food_items(id),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  unit_price_inr INTEGER NOT NULL,
+  line_total_inr INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id UUID PRIMARY KEY,
+  booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  idempotency_key TEXT UNIQUE NOT NULL,
+  gateway_order_id TEXT NOT NULL,
+  gateway_payment_id TEXT,
+  method TEXT NOT NULL CHECK (method IN ('upi', 'card', 'netbanking', 'institutional_invoice')),
+  amount_inr INTEGER NOT NULL CHECK (amount_inr >= 0),
+  status TEXT NOT NULL CHECK (status IN ('initiated', 'paid', 'failed', 'refunded')),
+  invoice_number TEXT UNIQUE,
+  failure_reason TEXT,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id UUID PRIMARY KEY,
+  actor_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  previous_state JSONB,
+  new_state JSONB,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  booking_id UUID REFERENCES bookings(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL DEFAULT 'in_app',
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
