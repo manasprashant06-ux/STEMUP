@@ -79,6 +79,6 @@ Frontend availability checks are advisory only. Every mutation (`POST /api/booki
 
 ## 6. Idempotent Payments & Catering Isolation
 
-- **Payments:** Every payment initiation and webhook/callback carries an `idempotency_key`. Duplicate callbacks return the existing `payment` and `booking` state without double-charging or duplicating invoices.
+- **Payments:** Bookings are confirmed only after the server verifies the gateway's HMAC signature (`/payments/verify`) or a signed Razorpay webhook — never on the browser's word. Every payment initiation carries an `idempotency_key`. Duplicate callbacks return the existing `payment` and `booking` state without double-charging or duplicating invoices.
 - **Payment Failure:** Failed payment records an entry in `payments` (`status = 'failed'`) and keeps or releases the hold cleanly without confirming the booking.
 - **Catering Isolation:** `food_orders` link to a `booking_id` and decrement `food_items.daily_available_qty` inside a transaction without touching `booking_seats` or the 48-seat capacity calculation.

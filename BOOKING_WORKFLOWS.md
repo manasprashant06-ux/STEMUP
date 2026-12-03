@@ -22,7 +22,7 @@ sequenceDiagram
     API->>API: Transaction Lock -> Re-check 48-seat capacity -> Lock seats (15 min hold)
     API-->>UI: Booking (status: awaiting_payment, holdExpiresAt)
     U->>PAY: Choose UPI / Debit Card / Credit Card
-    PAY->>API: POST /api/payments/callback (idempotencyKey, outcome=success)
+    PAY->>API: POST /api/payments/verify (order_id, payment_id, HMAC signature) + Razorpay webhook
     API-->>UI: Booking confirmed + Invoice + Digital Pass + Notification
 ```
 

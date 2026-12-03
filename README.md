@@ -20,11 +20,16 @@ Dedicated 48-Seat Learning & Event Room · 2nd Floor, Achyuta Nilaya, 705, 34th 
 ## Quick Start
 
 ```bash
-# 1. Install dependencies (already installed if built here)
+# 0. Create your local settings (DEMO_MODE=true is pre-set for trying the app locally)
+cp .env.example .env
+
+# 1. Install dependencies (re-run on each new computer/OS)
 npm run install:all
 
-# 2. Run all 16 automated booking, concurrency, and payment tests
+# 2. Run the automated booking, concurrency, payment and security tests
 npm test
+#    Optional: also run against a real PostgreSQL server
+#    TEST_DATABASE_URL=postgres://postgres@localhost:5432/stemup_test npm test
 
 # 3. Build backend & frontend production bundles
 npm run build
@@ -39,9 +44,19 @@ npm run dev:server   # API on http://localhost:4000
 npm run dev:client   # Vite UI on http://localhost:5173 (proxied to /api)
 ```
 
+### Production checklist
+
+- `NODE_ENV=production`, a random `JWT_SECRET` (≥ 32 chars), `DATABASE_URL` for PostgreSQL with the `btree_gist` extension available.
+- `ADMIN_EMAIL` + `ADMIN_PASSWORD` to create the first administrator. Demo mode and demo data are refused in production.
+- Razorpay: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, webhook URL `https://<domain>/api/payments/webhook`.
+- Mobile OTP needs an SMS provider (not yet integrated) — until then use email or Google sign-in.
+
 ---
 
 ## Research & Implementation Deliverables
+
+- [PROJECT_AUDIT.md](./PROJECT_AUDIT.md) — December 2026 audit of the existing implementation
+- [OPEN_SOURCE_RESEARCH.md](./OPEN_SOURCE_RESEARCH.md) — Source-level study of Seatsurfing, LibreBooking and pretix
 
 - [RESEARCH_NOTES.md](./RESEARCH_NOTES.md) — Seatsurfing, LibreBooking, pretix, Skedda, Robin, Eventbrite & Peerspace benchmarking
 - [BOOKING_ARCHITECTURE.md](./BOOKING_ARCHITECTURE.md) — Centralized capacity rules, conflict matrix & lifecycle

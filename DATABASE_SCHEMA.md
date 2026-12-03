@@ -114,6 +114,8 @@ erDiagram
 - `seat_id` (`INTEGER NOT NULL REFERENCES seats(id)`)
 - `UNIQUE (booking_id, seat_id)`
 - Index on `(seat_id, booking_id)` for fast conflict detection inside transactions.
+- `reserved_range` (`TSTZRANGE`, `[start_at, end_at + buffer)`) and `is_active` (`BOOLEAN`), filled by trigger `trg_booking_seats_fill` and kept in sync with the parent booking's status/times by `trg_bookings_sync_seats`. Active statuses: `confirmed`, `approved`, `awaiting_payment`, `requested`, `pending_approval`.
+- **`booking_seats_no_overlap`**: `EXCLUDE USING gist (seat_id WITH =, reserved_range WITH &&) WHERE (is_active)` (requires the `btree_gist` extension). The database itself rejects any second active reservation of a seat for an overlapping time (SQLSTATE `23P01`, surfaced by the API as `409 SEAT_ALREADY_BOOKED`).
 
 ### `event_details` & `event_registrations`
 - `event_details`: `booking_id` (`UUID PRIMARY KEY REFERENCES bookings(id)`), `event_name`, `category`, `description`, `organizer_name`, `organizer_phone`, `organizer_email`, `expected_audience`, `seating_requirements`, `technical_requirements`, `food_requirements`, `is_published` (`BOOLEAN DEFAULT FALSE`), `ticket_price_inr` (`INTEGER DEFAULT 0`), `public_capacity` (`INTEGER DEFAULT 48`).

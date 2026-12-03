@@ -75,8 +75,13 @@ Auth: Bearer JWT (`Authorization: Bearer <token>`)
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/payments/initiate` | Initiate payment for `awaiting_payment` booking (`{ bookingId, method: 'upi' | 'card', idempotencyKey }`) |
-| `POST` | `/api/payments/callback` | Idempotent payment confirmation or failure callback (`{ bookingId, gatewayOrderId, gatewayPaymentId, outcome: 'success' | 'failure', idempotencyKey }`) |
+| `GET` | `/api/payments/config` | `{ provider: 'razorpay' \| 'test' \| 'disabled', keyId, isSandbox }` |
+| `POST` | `/api/payments/initiate` | Owner only. `{ bookingId, method, idempotencyKey, payDepositOnly? }`. Server computes the amount due (full, deposit, or remaining balance), creates the gateway order and returns `{ id, gateway_order_id, amount_inr, amountPaise, currency, provider, keyId }`. Same `idempotencyKey` → same payment. Errors: `403 FORBIDDEN`, `400 NOT_PAYABLE` (e.g. pending approval), `409 HOLD_EXPIRED`, `400 NOTHING_DUE`, `503 PAYMENTS_NOT_CONFIGURED` |
+| `POST` | `/api/payments/verify` | Owner only. `{ gatewayOrderId, gatewayPaymentId, signature }` from Razorpay Checkout. Signature = HMAC-SHA256(`order_id\|payment_id`, key secret). On success: `{ idempotentReplay, payment, booking }`, booking → `confirmed`, payment status `paid` or `deposit_paid`. Errors: `400 INVALID_PAYMENT_SIGNATURE`, `409 BOOKING_NO_LONGER_PAYABLE` (money recorded and flagged for refund) |
+| `POST` | `/api/payments/failed` | Owner only. `{ gatewayOrderId, reason? }` — records a failed attempt; can never confirm a booking |
+| `POST` | `/api/payments/webhook` | Razorpay server-to-server webhook (`payment.captured`, `order.paid`, `payment.failed`). Requires `X-Razorpay-Signature` = HMAC-SHA256(raw body, `RAZORPAY_WEBHOOK_SECRET`). Idempotent |
+| `POST` | `/api/payments/sandbox/checkout` | **Development only** (`PAYMENT_PROVIDER=test`, refused in production): simulates the gateway and returns a signed response to pass to `/verify`. 404 otherwise |
+| ~~`POST`~~ | ~~`/api/payments/callback`~~ | **Removed** (Dec 2026 audit): it trusted a client-sent `outcome: success` |
 | `GET` | `/api/payments/my` | User payment & invoice history |
 
 ---
