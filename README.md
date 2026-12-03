@@ -53,8 +53,16 @@ npm run dev:client   # Vite UI on http://localhost:5173 (proxied to /api)
 
 ---
 
+## Working on a feature
+
+Every feature has a permanent ID such as `PAY-07` or `FOOD-03`, listed with its status, code and tests in [FEATURES.md](./FEATURES.md). Work on one ID at a time: branch `feature/<ID>-short-name`, pull request titled `[<ID>] …`. The full workflow is in [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+---
+
 ## Research & Implementation Deliverables
 
+- [FEATURES.md](./FEATURES.md) — Feature registry: every feature ID with status, code, tests and dependencies
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — Branch, commit, test and pull request workflow per feature ID
 - [PROJECT_AUDIT.md](./PROJECT_AUDIT.md) — December 2026 audit of the existing implementation
 - [OPEN_SOURCE_RESEARCH.md](./OPEN_SOURCE_RESEARCH.md) — Source-level study of Seatsurfing, LibreBooking and pretix
 
@@ -64,5 +72,5 @@ npm run dev:client   # Vite UI on http://localhost:5173 (proxied to /api)
 - [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) — Full REST endpoint contracts
 - [BOOKING_WORKFLOWS.md](./BOOKING_WORKFLOWS.md) — End-to-end user & admin journeys
 - [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) — Warm wood & deep charcoal visual identity
-- [TEST_CASES.md](./TEST_CASES.md) — Verification matrix for all 16 mandatory STEMUP scenarios
+- [TEST_CASES.md](./TEST_CASES.md) — Verification matrix for all automated tests, each linked to its feature ID
 - [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md) — Phased implementation status
