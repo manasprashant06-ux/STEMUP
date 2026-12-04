@@ -16,7 +16,7 @@ const STATUS_BADGES: Record<string, string> = {
 };
 
 export function MyBookingsPage() {
-  const { user, quickDemoLogin } = useAuth();
+  const { user, quickDemoLogin, authConfig } = useAuth();
   const [bookings, setBookings] = useState<BookingDetail[]>([]);
   const [loading, setLoading] = useState(false);
   const [payingBooking, setPayingBooking] = useState<BookingDetail | null>(null);
@@ -51,12 +51,14 @@ export function MyBookingsPage() {
         <h1 className="font-display text-3xl font-bold text-stone-100">My Bookings & Invoices</h1>
         <p className="mt-2 text-sm text-stone-400">Sign in to view your seat reservations, institutional quotes, and digital passes.</p>
         <div className="mt-6 flex justify-center gap-3">
-          <button
-            onClick={() => quickDemoLogin('student')}
-            className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-charcoal-950"
-          >
-            Demo Student Login
-          </button>
+          {authConfig?.demoMode && (
+            <button
+              onClick={() => quickDemoLogin('student').catch(() => undefined)}
+              className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-charcoal-950"
+            >
+              Demo Student Login
+            </button>
+          )}
           <Link to="/profile" className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-semibold text-stone-200">
             OTP / Email Login
           </Link>

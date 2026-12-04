@@ -27,7 +27,7 @@ const SHAMIANA_CATEGORY_LABELS: Record<string, string> = {
 };
 
 export function ServicesPage() {
-  const { user, quickDemoLogin } = useAuth();
+  const { user, quickDemoLogin, authConfig, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<ServiceTab>('shamiana');
   const [shamianaFilter, setShamianaFilter] = useState<string>('all');
   const [shamianaItems, setShamianaItems] = useState<ServiceItem[]>([]);
@@ -50,6 +50,7 @@ export function ServicesPage() {
     setFoodMenu(catalog.foodItems);
 
     if (user) {
+      setBookingsLoaded(false);
       const bRes = await apiFetch<{ bookings: BookingDetail[] }>('/bookings/my');
       const eligible = bRes.bookings.filter((b) =>
         ['confirmed', 'awaiting_payment', 'approved', 'pending_approval'].includes(b.status)
@@ -66,7 +67,9 @@ export function ServicesPage() {
   };
 
   useEffect(() => {
-    load().catch(console.error);
+    load()
+      .catch(console.error)
+      .finally(() => setBookingsLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
@@ -88,7 +91,7 @@ export function ServicesPage() {
     setError(null);
     setStatusMsg(null);
     if (!user) {
-      await quickDemoLogin('institution');
+      setError('Please sign in first to attach services to your booking.');
       return;
     }
 
@@ -357,19 +360,26 @@ export function ServicesPage() {
               Attach Services to Booking
             </h2>
 
-            {!user ? (
+            {authLoading || (user && !bookingsLoaded) ? (
+              <div className="space-y-2" aria-busy="true" aria-label="Loading your bookings">
+                <div className="h-4 w-2/3 animate-pulse rounded bg-white/10" />
+                <div className="h-9 w-full animate-pulse rounded-xl bg-white/5" />
+              </div>
+            ) : !user ? (
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-xs text-stone-300 space-y-2">
                 <p>Sign in or book the room first to attach Shamiana store items and meals.</p>
-                <button
-                  onClick={() => quickDemoLogin('institution')}
-                  className="rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-charcoal-950"
-                >
-                  Quick Sign-In as Institution
-                </button>
-              </div>
-            ) : !bookingsLoaded ? (
-              <div className="rounded-xl border border-white/10 bg-[#111214] p-4 text-xs text-stone-400">
-                Loading your bookings...
+                {authConfig?.demoMode ? (
+                  <button
+                    onClick={() => quickDemoLogin('institution').catch(() => undefined)}
+                    className="rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-charcoal-950"
+                  >
+                    Demo sign-in as institution
+                  </button>
+                ) : (
+                  <Link to="/profile" className="inline-block rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-charcoal-950">
+                    Sign in
+                  </Link>
+                )}
               </div>
             ) : bookings.length === 0 ? (
               <div className="rounded-xl border border-white/10 bg-[#111214] p-4 text-xs text-stone-400 space-y-2">

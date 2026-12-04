@@ -26,7 +26,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const schemaPath = path.join(__dirname, 'schema.sql');
 
 export async function createDbAdapter(options?: { pgliteDir?: string; databaseUrl?: string }): Promise<DbAdapter> {
-  const databaseUrl = options?.databaseUrl ?? env.databaseUrl;
+  // An explicit pgliteDir (e.g. 'memory://' in tests) always wins over DATABASE_URL from .env,
+  // so local test runs never touch the real demo/production database.
+  const databaseUrl = options?.databaseUrl ?? (options?.pgliteDir ? '' : env.databaseUrl);
 
   if (databaseUrl) {
     const pool = new pg.Pool({ connectionString: databaseUrl });

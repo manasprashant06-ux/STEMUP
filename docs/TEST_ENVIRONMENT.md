@@ -48,7 +48,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 ### Step 5: Build, Test, and Start Locally
 ```bash
-# Run isolated unit tests (see Section 4 note if DATABASE_URL is present in .env)
+# Run unit tests (uses an in-memory database; safe even with DATABASE_URL in .env)
 npm test
 
 # Run PostgreSQL integration tests against the dedicated stemup-test database
@@ -99,11 +99,11 @@ All **4 test files / 35 tests passed** when executed sequentially (`vitest run -
 - **Admin Dashboard (`/admin`) & Server Restart Persistence:** Bootstrapped `ADMIN_EMAIL` / `ADMIN_PASSWORD`, restarted `npm start`, signed in as admin, verified Overview, Bookings & Approvals, Schedule Blackouts, Pricing Rules, Food & Kitchen, and Audit Trail tabs loaded with 0 console/network errors, and confirmed `SU-2026-280499`, `SU-2026-638762`, and `SU-2026-282990` persisted in Neon across the server restart.
 
 ### Issues & Caveats Found
-1. **Unit tests read `DATABASE_URL` from `.env`:** `server/src/config/env.ts` loads `../.env` on startup, and `server/src/db/client.ts` falls back to `env.databaseUrl` whenever `createDbAdapter({ pgliteDir: 'memory://' })` is called without an explicit `databaseUrl`. As a result, running `npm test` while `DATABASE_URL` is active in `.env` routes the PGlite unit test suites against `DATABASE_URL` concurrently, causing schema race errors (`duplicate key value violates unique constraint "pg_type_typname_nsp_index"`, `deadlock detected`). Workaround: temporarily comment out `DATABASE_URL` in `.env` while running `npm test` (with `TEST_DATABASE_URL` set for `postgres.integration.test.ts`), then restore `DATABASE_URL` before `npm start`.
-2. **Vitest multi-worker virtual memory usage on Windows:** Running all 4 Vitest suites with default parallel workers hit `VirtualAlloc failed` / `Fatal process out of memory: Zone` on an 8 GB RAM Windows host with low free commit memory. Running Vitest sequentially (`--pool=forks --poolOptions.forks.singleFork`) resolved the issue cleanly.
+1. **~~Unit tests read `DATABASE_URL` from `.env`~~ — resolved in PR #2:** tests that request the in-memory database now ignore `DATABASE_URL`, so `npm test` is safe with a filled-in `.env` and never touches the demo database. Only `postgres.integration.test.ts` uses a real server, and only via `TEST_DATABASE_URL`.
+2. **~~Vitest multi-worker memory usage on Windows~~ — resolved in PR #2:** `server/vitest.config.ts` now runs test files one at a time in a single worker by default; plain `npm test` works on 8 GB machines.
 3. **Admin sign-in in `DEMO_MODE`:** By design, `DEMO_MODE=true` does not provide a one-click Demo Admin button and blocks OTP login for admin accounts (`HTTP 403`). Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ chars) in `.env` so the server bootstraps an email/password admin account on startup.
 4. **Razorpay India PAN onboarding gate:** New Indian Razorpay signups require Business or Personal PAN on the onboarding flow before Dashboard/Test Mode API key generation is unlocked.
-5. **Minor `/food` UI hydration flicker:** On initial load of `/food`, the UI briefly flashes `"No active bookings found for your account"` before client auth hydration completes.
+5. **~~Minor `/food` UI flicker~~ — resolved in PR #2:** the page shows a loading placeholder until bookings are fetched.
 
 ---
 
