@@ -7,12 +7,12 @@ Dedicated 48-Seat Learning & Event Room · 2nd Floor, Achyuta Nilaya, 705, 34th 
 
 ## Architecture & Key Capabilities
 
-- **Single Designated Room, 48 Individual Seats (`A1–F8`):** Purpose-built for one location and one 48-seat classroom/seminar room (`Asia/Kolkata` timezone).
+- **Single Designated Room, 48 Individual Seats (`A1–H6`):** Purpose-built for one location and one 48-seat event and learning room (`Asia/Kolkata` timezone). Event and full-room bookings come first; single seats are the secondary offering.
 - **Centralized Transactional Availability Engine:** Real PostgreSQL (`pg` when `DATABASE_URL` is configured, or zero-setup embedded `@electric-sql/pglite` locally) with serialized locking to prevent double bookings and guarantee total occupancy never exceeds 48.
-- **Weekday Individual Seat Booking:** Interactive 48-seat map (`6×8` rows with central aisle, power & Ethernet tags), `1h / 2h / 3h / Half-day / Full-day` passes, 15-minute payment holds, UPI/Card checkout, invoices & QR pass codes.
+- **Weekday Individual Seat Booking:** Interactive 48-seat map matching the real room (8 rows `A`–`H`, 3 seats each side of a centre aisle, power & Ethernet tags), aimed at students and working professionals who need a quiet desk for projects, online sessions, and hackathons, `1h / 2h / 3h / Half-day / Full-day` passes, 15-minute payment holds, UPI/Card checkout, invoices & QR pass codes.
 - **Institutional & Recurring Bookings:** Bulk seat (`2–47`) or full-room (`48`) requests with recurring weekly schedule builder (e.g., Mon/Wed/Fri 09:00–12:00), per-date conflict checking, and Admin custom quotation approval.
 - **Weekend Events & Community:** Saturday/Sunday 48-seat event rental requests, deposit milestones, admin publishing, and attendee RSVP pass issuance.
-- **Optional Karnataka-Style Homemade Food Pre-Ordering:** Ragi Mudde, Anna & Vegetable Sambar, Bisi Bele Bath, Akki Rotti, Maddur Vada & Filter Coffee, and Neer Majjige with daily prep quotas and zero impact on room seating.
+- **Event Services:** Lighting, special event chairs, and flowers for room and event bookings, plus a pure veg lunch (Ragi Mudde, Bisi Bele Bath, Puliyogare and more) and hi-tea for any booking, with daily prep quotas and zero impact on room seating.
 - **Administrator Dashboard:** Live KPIs, revenue & dish analytics, institutional/event approvals, schedule blackouts, pricing editor, kitchen prep queue, and immutable audit trail.
 
 ---

@@ -72,11 +72,10 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
       (q.includes('chair') && hay.includes('chair')) ||
       (q.includes('flower') && (s.category === 'decor' || hay.includes('flower'))) ||
       (q.includes('light') && s.category === 'lighting') ||
-      (q.includes('mic') && s.category === 'audio_visual') ||
       q.includes('shamiana') ||
       q.includes('decor') ||
       q.includes('podium') ||
-      q.includes('table')
+      q.includes('service')
     );
   });
 
@@ -89,6 +88,8 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
       q.includes('lunch') ||
       q.includes('snack') ||
       q.includes('coffee') ||
+      q.includes('tea') ||
+      q.includes('veg') ||
       q.includes('menu')
     );
   });
@@ -96,14 +97,14 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
   if (matchedShamiana.length > 0 && !q.includes('food') && !q.includes('meal')) {
     return {
       provider: 'local',
-      reply: `Found ${matchedShamiana.length} matching Shamiana & Event Store option(s). Note: Shamiana items attach to Room or Event bookings (not Single-Seat bookings).`,
+      reply: `Found ${matchedShamiana.length} matching event service option(s). Lighting, special chairs and flowers attach to Room or Event bookings (not Single-Seat bookings).`,
       items: matchedShamiana.slice(0, 5).map((s) => ({
         title: String(s.name),
         detail: `${String(s.unit_label)} · ${String(s.description)}`,
         price: `₹${String(s.price_inr)}`,
       })),
       actions: [
-        { label: 'Open Services Store', to: '/services' },
+        { label: 'Open Event Services', to: '/services' },
         { label: 'Book Room + Add-Ons', to: '/book-room' },
       ],
     };
@@ -112,16 +113,16 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
   if (matchedFood.length > 0) {
     return {
       provider: 'local',
-      reply: `Here are ${matchedFood.length} Karnataka homemade food option(s) you can pre-order with either a Single-Seat or Room booking:`,
+      reply: `Here are ${matchedFood.length} pure veg lunch / hi-tea option(s) you can pre-order with a Room, Event or Single-Seat booking:`,
       items: matchedFood.slice(0, 5).map((f) => ({
         title: String(f.name),
         detail: `${String(f.daily_remaining)} left today · ${String(f.description)}`,
         price: `₹${String(f.price_inr)}`,
       })),
       actions: [
-        { label: 'Open Services (Food)', to: '/services' },
-        { label: 'Book a Seat', to: '/book-seat' },
+        { label: 'Open Services (Lunch & Hi-Tea)', to: '/services' },
         { label: 'Book the Room', to: '/book-room' },
+        { label: 'Book a Seat', to: '/book-seat' },
       ],
     };
   }
@@ -138,7 +139,7 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
   if (q.includes('seat') || q.includes('single') || q.includes('individual')) {
     return {
       provider: 'local',
-      reply: 'Use "Book a Seat" to reserve individual weekday seats on the 48-seat map (Food add-ons only). For bulk or full-room bookings with Shamiana store add-ons, use "Book the Room".',
+      reply: 'Use "Book a Seat" to reserve individual weekday seats on the 48-seat map — great for project work, online sessions, and hackathon teams (veg lunch & hi-tea add-ons only). For events and full-room bookings with lighting, chairs and flowers, use "Book the Room".',
       items: [],
       actions: [
         { label: 'Book a Seat', to: '/book-seat' },
@@ -150,11 +151,11 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
   if (q.includes('book') || q.includes('room') || q.includes('recurring') || q.includes('bulk')) {
     return {
       provider: 'local',
-      reply: 'Reserve individual weekday seats under "Book a Seat" (Food add-ons only), or reserve bulk seats (2–47) / the full 48-seat room under "Book the Room" with Shamiana + Food add-ons.',
+      reply: 'Book the full 48-seat room or bulk seats (2–47) for your event or class under "Book the Room", with lighting, special chairs, flowers, veg lunch and hi-tea add-ons. For a single desk, use "Book a Seat".',
       items: [],
       actions: [
-        { label: 'Book a Seat', to: '/book-seat' },
         { label: 'Book the Room', to: '/book-room' },
+        { label: 'Book a Seat', to: '/book-seat' },
       ],
     };
   }
@@ -162,15 +163,18 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
   if (q.includes('price') || q.includes('cost') || q.includes('rate')) {
     return {
       provider: 'local',
-      reply: 'Here are our current seat, room, and weekend event rates:',
-      items: ctx.pricing.slice(0, 6).map((p) => ({
-        title: String(p.label),
-        detail: String(p.description ?? p.booking_category),
-        price: `₹${String(p.price_inr)}`,
-      })),
+      reply: 'Here are our current room, event, and seat rates:',
+      items: [...ctx.pricing]
+        .sort((a, b) => (a.booking_category === 'individual' ? 1 : 0) - (b.booking_category === 'individual' ? 1 : 0))
+        .slice(0, 6)
+        .map((p) => ({
+          title: String(p.label),
+          detail: String(p.description ?? p.booking_category),
+          price: `₹${String(p.price_inr)}`,
+        })),
       actions: [
-        { label: 'Book a Seat', to: '/book-seat' },
         { label: 'Book the Room', to: '/book-room' },
+        { label: 'Book a Seat', to: '/book-seat' },
       ],
     };
   }
@@ -187,7 +191,10 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
         detail: `${String(e.category)} · ${String(e.organizer_name)}`,
         price: Number(e.ticket_price_inr) === 0 ? 'Free RSVP' : `₹${String(e.ticket_price_inr)}`,
       })),
-      actions: [{ label: 'Explore Events', to: '/events' }],
+      actions: [
+        { label: 'Book the Room', to: '/book-room' },
+        { label: 'Explore Events', to: '/events' },
+      ],
     };
   }
 
@@ -198,7 +205,7 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
       items: [],
       actions: [
         { label: 'Take Virtual Tour', to: '/virtual-tour' },
-        { label: 'Book a Seat', to: '/book-seat' },
+        { label: 'Book the Room', to: '/book-room' },
       ],
     };
   }
@@ -209,14 +216,14 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
       .filter((s) => tokens.some((t) => `${s.name} ${s.description}`.toLowerCase().includes(t)))
       .map((s) => ({
         title: String(s.name),
-        detail: `Shamiana Store · ${String(s.unit_label)}`,
+        detail: `Event Services · ${String(s.unit_label)}`,
         price: `₹${String(s.price_inr)}`,
       })),
     ...ctx.food
       .filter((f) => tokens.some((t) => `${f.name} ${f.description}`.toLowerCase().includes(t)))
       .map((f) => ({
         title: String(f.name),
-        detail: `Karnataka Food · ${String(f.daily_remaining)} left`,
+        detail: `Veg Lunch & Hi-Tea · ${String(f.daily_remaining)} left`,
         price: `₹${String(f.price_inr)}`,
       })),
   ];
@@ -227,7 +234,7 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
       reply: `Here is what matched "${rawQuery}":`,
       items: matches.slice(0, 5),
       actions: [
-        { label: 'Open Services Store', to: '/services' },
+        { label: 'Open Event Services', to: '/services' },
         { label: 'Book the Room', to: '/book-room' },
       ],
     };
@@ -235,12 +242,12 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
 
   return {
     provider: 'local',
-    reply: `I can help you search Shamiana items (chairs, flowers, lighting), Karnataka food, pricing, single-seat or room bookings, events, and the Virtual Tour.`,
+    reply: `I can help you book the room for an event, find event services (lighting, special chairs, flowers, veg lunch, hi-tea), check pricing, book a single seat, and take the Virtual Tour.`,
     items: [],
     actions: [
-      { label: 'Book a Seat', to: '/book-seat' },
       { label: 'Book the Room', to: '/book-room' },
-      { label: 'Services Store', to: '/services' },
+      { label: 'Event Services', to: '/services' },
+      { label: 'Book a Seat', to: '/book-seat' },
       { label: 'Virtual Tour', to: '/virtual-tour' },
     ],
   };
@@ -263,12 +270,14 @@ export async function generateChatReply(
   const systemText = [
     'You are the StemUp Booking Platform Search Assistant for a single dedicated 48-seat learning & event room in Jayanagar, Bengaluru.',
     'Answer concisely and helpfully using ONLY the grounded facts below. Never invent prices, items, or addresses.',
+    'Priority: event and full-room bookings come first; single-seat booking is the secondary offering. Lead with room/event options unless the user asks about a single seat.',
+    'Room layout: 8 rows of desks (A-H), 3 seats on each side of a centre aisle (seats 1-3 | aisle | 4-6), 48 seats total.',
     'Booking rules:',
-    '- Single weekday seat booking (/book-seat): pick 1+ seats on the 48-seat map; supports Karnataka Food add-ons ONLY (no Shamiana store items).',
-    '- Room / Bulk / Recurring booking (/book-room): reserve 2-47 seats or full 48-seat room; supports BOTH Shamiana Store items and Karnataka Food add-ons in the Additional Add-Ons tab before Custom Requirements.',
-    '- Services (/services): browse Shamiana Store (podium guest chairs, flowers, LED lighting, mics, canopies, tables) and Karnataka Homemade Food.',
+    '- Room / Event / Bulk / Recurring booking (/book-room): the full 48-seat room or 2-47 seats for workshops, seminars, classes and meetups; supports event services (lighting, special chairs, flowers) plus veg lunch and hi-tea in the Additional Add-Ons tab.',
+    '- Weekend events (/events): browse Sat-Sun events or request the hall to host one.',
+    '- Single weekday seat booking (/book-seat): for students and working professionals who need an affordable, quiet place to work on projects, attend online sessions, or sit together for hackathons (better than a cafe for long hours); veg lunch and hi-tea add-ons ONLY.',
+    '- Services (/services): event services (stage lighting, special chairs for guests, flowers) and pure veg lunch & hi-tea.',
     '- Virtual Tour (/virtual-tour): interactive room zone walkthrough + 48-seat blueprint.',
-    '- Events (/events): Sat-Sun weekend events & RSVPs.',
     '- My Bookings (/my-bookings): view booking codes, pass codes, quotes & payment.',
     'Valid action routes ONLY: "/", "/book-seat", "/book-room", "/services", "/virtual-tour", "/events", "/my-bookings", "/profile".',
     `Live Facility Data: ${JSON.stringify({

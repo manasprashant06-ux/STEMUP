@@ -42,7 +42,7 @@ export function BookRoomPage() {
   const [notes, setNotes] = useState('Need front presentation screen + wired Ethernet for instructor.');
   const [skipConflicts, setSkipConflicts] = useState(false);
 
-  // Additional Add-Ons (Shamiana Store + Karnataka Food)
+  // Additional Add-Ons: event services (lighting, chairs, flowers) + veg lunch & hi-tea
   const [addonTab, setAddonTab] = useState<'shamiana' | 'food'>('shamiana');
   const [shamianaItems, setShamianaItems] = useState<ServiceItem[]>([]);
   const [foodMenu, setFoodMenu] = useState<FoodItem[]>([]);
@@ -156,13 +156,13 @@ export function BookRoomPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div className="mb-8">
         <span className="text-xs font-semibold uppercase tracking-widest text-sky-400">
-          Institutional, Coaching & Full-Room Reservations
+          Events, Workshops, Seminars & Classes
         </span>
         <h1 className="mt-1 font-display text-3xl font-bold text-stone-100">
-          Book the Room or Bulk Seats
+          Book the Room for Your Event
         </h1>
         <p className="mt-1 text-sm text-stone-400">
-          Reserve multiple seats or exclusively lock all 48 seats — single sessions or recurring weekly classes (e.g., Mon/Wed/Fri 9–12 for 4 weeks).
+          Take the whole 48-seat room for a workshop, seminar, training, or meetup, or reserve a block of seats. Book a single session or recurring weekly classes (e.g., Mon/Wed/Fri 9–12 for 4 weeks), and add lighting, special chairs, flowers, veg lunch, and hi-tea below.
         </p>
       </div>
 
@@ -316,7 +316,7 @@ export function BookRoomPage() {
             </div>
           </div>
 
-          {/* Additional Add-Ons Tab (Shamiana Store + Karnataka Food) */}
+          {/* Additional Add-Ons: event services (lighting, chairs, flowers) + veg lunch & hi-tea */}
           <div className="rounded-2xl border border-white/10 bg-[#111214] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -324,7 +324,7 @@ export function BookRoomPage() {
                 <div>
                   <div className="text-sm font-semibold text-stone-100">Additional Add-Ons (Optional)</div>
                   <div className="text-[11px] text-stone-400">
-                    Add Shamiana store items (podium chairs, flowers, lighting) &amp; homemade food from Services
+                    Lighting, special chairs, flowers, pure veg lunch &amp; hi-tea for your event
                   </div>
                 </div>
               </div>
@@ -346,7 +346,7 @@ export function BookRoomPage() {
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Shamiana Store ({shamianaItems.length})
+                Lighting, Chairs &amp; Flowers ({shamianaItems.length})
               </button>
               <button
                 type="button"
@@ -358,7 +358,7 @@ export function BookRoomPage() {
                 }`}
               >
                 <UtensilsCrossed className="h-3.5 w-3.5" />
-                Karnataka Food ({foodMenu.length})
+                Veg Lunch &amp; Hi-Tea ({foodMenu.length})
               </button>
             </div>
 
@@ -457,7 +457,7 @@ export function BookRoomPage() {
             {foodTotalInr > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs">
                 <label className="flex items-center gap-1.5 text-stone-300">
-                  <Clock className="h-3.5 w-3.5 text-emerald-400" /> Preferred Food Serving Time (IST):
+                  <Clock className="h-3.5 w-3.5 text-emerald-400" /> Preferred Lunch / Hi-Tea Serving Time (IST):
                 </label>
                 <input
                   type="time"

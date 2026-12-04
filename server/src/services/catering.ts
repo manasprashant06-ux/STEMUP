@@ -23,7 +23,7 @@ export async function createFoodOrderInTx(
   }
 ): Promise<{ orderId: string; totalInr: number }> {
   if (!params.items || params.items.length === 0) {
-    throw new AppError(400, 'EMPTY_FOOD_ORDER', 'Select at least one Karnataka homemade food item');
+    throw new AppError(400, 'EMPTY_FOOD_ORDER', 'Select at least one veg lunch or hi-tea item');
   }
 
   const servingAt = new Date(params.servingTime);
@@ -150,7 +150,7 @@ export async function addFoodOrderToBooking(
       userId: params.userId,
       bookingId: booking.id,
       title: `Karnataka Meal Added to ${booking.booking_code}`,
-      message: `Homemade food pre-order (₹${totalInr}) scheduled for your session.`,
+      message: `Veg lunch / hi-tea pre-order (₹${totalInr}) scheduled for your session.`,
     });
 
     const orderRes = await tx.query<Record<string, unknown>>(

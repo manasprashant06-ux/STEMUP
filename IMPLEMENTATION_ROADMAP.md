@@ -35,7 +35,7 @@ Guiding rules: build on the existing Express + PostgreSQL + React code; do not r
 | 2.1 | `CORE-04` DB-level no-overlap guarantee | App-level only | `btree_gist` `EXCLUDE (seat_id =, reserved_range &&) WHERE is_active` on `booking_seats`, kept in sync by triggers; 23P01 → 409 | — | P0 | Direct SQL cannot double-book a seat | SEC-13, PG-01, PG-02 | **DONE** |
 | 2.2 | `PLAT-03` Real-PostgreSQL test suite | Missing | `tests/postgres.integration.test.ts` (10 concurrent requests, constraint present, pay flow) | 2.1 | P0 | Passes against Postgres 16 | PG-01…03 | **DONE** (run in CI → 1.12) |
 | 2.3 | `PLAT-07` Versioned migrations | Single DDL at boot | Introduce numbered SQL migrations (or Prisma Migrate with raw SQL for constraints/triggers) + `schema_migrations` table | 1.12 | P1 | Fresh and upgraded DBs identical | migration test | TODO |
-| 2.4 | `CORE-07` Configurable seat layout | Fixed 6×8 grid | Add `pos_x, pos_y, rotation, label` to `seats` (Seatsurfing pattern); render map from data; admin editor | **StemUp to confirm the physical arrangement** | P1 | Layout matches the real room; still exactly 48 active seats | unit + visual | BLOCKED |
+| 2.4 | `CORE-07` Configurable seat layout | Fixed grid now matches the real room: 8 rows × (3 + aisle + 3) | Add `pos_x, pos_y, rotation, label` to `seats` (Seatsurfing pattern); render map from data; admin editor | Arrangement confirmed by StemUp (room photo) | P1 | Layout matches the real room; still exactly 48 active seats | unit + visual | TODO |
 | 2.5 | `CORE-08` Rule-chain validation | Single function | LibreBooking-style ordered rules with codes | — | P2 | Each rule unit-tested | unit | TODO |
 | 2.6 | `CORE-09` Read-path performance | N+1 in `listUserBookings`; write inside availability read | Single aggregated query; move hold expiry to sweeper + settlement only | — | P2 | ≤3 queries for "My bookings" | integration | TODO |
 
@@ -77,7 +77,7 @@ Guiding rules: build on the existing Express + PostgreSQL + React code; do not r
 | 7.1 | `ADM-09` Calendar (day/week) view of seat occupancy | P1 | TODO |
 | 7.2 | `ADM-10` Refund queue (incl. `late_payment_requires_refund`) | P1 | TODO |
 | 7.3 | `ADM-08` Reports with date ranges + CSV export | P2 | TODO |
-| 7.4 | `CORE-07` Seat layout editor (needs 2.4) | P1 | BLOCKED |
+| 7.4 | `CORE-07` Seat layout editor (needs 2.4) | P1 | TODO |
 
 ## Phase 8 — Cross-platform
 
@@ -111,4 +111,4 @@ Guiding rules: build on the existing Express + PostgreSQL + React code; do not r
 4. **Cross-platform:** `PLAT-08` monorepo (8.1) → `MOB-01` Expo app (8.3).
 5. **Design, once the features are complete:** `UI-02` redesign (8.2), starting from a fresh design plan.
 
-Blocked on StemUp: `PAY-09` Razorpay keys (3.1, needs PAN/KYC) and `CORE-07` real seating arrangement (2.4).
+Blocked on StemUp: `PAY-09` Razorpay keys (3.1, needs PAN/KYC).

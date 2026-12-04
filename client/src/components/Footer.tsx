@@ -10,7 +10,7 @@ export function Footer() {
             STEM<span className="text-wood-400">UP</span>
           </div>
           <p className="mt-2 text-sm text-stone-400 leading-relaxed">
-            Your Space to Learn, Collaborate & Connect. Transforming our dedicated 48-seat tech-enabled learning room in Jayanagar into an accessible community & educational hub.
+            A 48-seat event and learning room in Jayanagar for workshops, seminars, meetups, and classes, plus affordable weekday desks for students and working professionals.
           </p>
         </div>
 
@@ -48,11 +48,11 @@ export function Footer() {
             </p>
           </div>
           <div className="mt-3 flex flex-wrap gap-3 text-xs">
-            <Link to="/book-seat" className="text-wood-300 hover:underline">Book a Seat</Link>
             <Link to="/book-room" className="text-wood-300 hover:underline">Book the Room</Link>
-            <Link to="/services" className="text-wood-300 hover:underline">Services</Link>
-            <Link to="/virtual-tour" className="text-wood-300 hover:underline">Virtual Tour</Link>
             <Link to="/events" className="text-wood-300 hover:underline">Events</Link>
+            <Link to="/services" className="text-wood-300 hover:underline">Event Services</Link>
+            <Link to="/book-seat" className="text-wood-300 hover:underline">Book a Seat</Link>
+            <Link to="/virtual-tour" className="text-wood-300 hover:underline">Virtual Tour</Link>
           </div>
         </div>
       </div>

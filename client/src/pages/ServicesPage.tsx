@@ -5,31 +5,30 @@ import {
   CheckCircle2,
   Clock,
   Flower2,
+  Coffee,
   LampCeiling,
-  Mic,
   Package,
   Sparkles,
   UtensilsCrossed,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, formatIstDateTime } from '../lib/api';
+import {
+  EVENT_SERVICE_CATEGORY_LABELS,
+  EVENT_SERVICE_FILTERS,
+  FOOD_GROUP_LABELS,
+  FoodGroup,
+  foodGroup,
+} from '../lib/services';
 import { BookingDetail, FoodItem, ServiceItem } from '../types';
 
 type ServiceTab = 'shamiana' | 'food';
-
-const SHAMIANA_CATEGORY_LABELS: Record<string, string> = {
-  seating: 'Podium & Guest Seating',
-  decor: 'Flowers & Decor',
-  lighting: 'Stage & Event Lighting',
-  audio_visual: 'Audio & Mics',
-  shamiana: 'Shamiana & Tables',
-  hospitality: 'Beverage Station',
-};
 
 export function ServicesPage() {
   const { user, quickDemoLogin, authConfig, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<ServiceTab>('shamiana');
   const [shamianaFilter, setShamianaFilter] = useState<string>('all');
+  const [foodFilter, setFoodFilter] = useState<'all' | FoodGroup>('all');
   const [shamianaItems, setShamianaItems] = useState<ServiceItem[]>([]);
   const [foodMenu, setFoodMenu] = useState<FoodItem[]>([]);
   const [bookings, setBookings] = useState<BookingDetail[]>([]);
@@ -86,6 +85,7 @@ export function ServicesPage() {
     shamianaFilter === 'all'
       ? shamianaItems
       : shamianaItems.filter((item) => item.category === shamianaFilter);
+  const filteredFood = foodFilter === 'all' ? foodMenu : foodMenu.filter((item) => foodGroup(item.category) === foodFilter);
 
   const handleAttachServices = async () => {
     setError(null);
@@ -114,8 +114,8 @@ export function ServicesPage() {
     if (selectedShamiana.length === 0 && selectedFood.length === 0) {
       setError(
         targetBooking.booking_type === 'individual_seat'
-          ? 'Single-seat bookings only support Karnataka Food add-ons. Select at least one dish.'
-          : 'Select at least one Shamiana store item or homemade meal to attach.'
+          ? 'Single-seat bookings support veg lunch and hi-tea add-ons only. Select at least one item.'
+          : 'Select at least one event service, lunch, or hi-tea item to attach.'
       );
       return;
     }
@@ -152,7 +152,7 @@ export function ServicesPage() {
         });
       }
 
-      setStatusMsg(`Attached ₹${grandTotalInr} in Services & Meals to booking ${targetBooking.booking_code}!`);
+      setStatusMsg(`Attached ₹${grandTotalInr} in services to booking ${targetBooking.booking_code}!`);
       setShamianaQty({});
       setFoodQty({});
       await load();
@@ -168,26 +168,29 @@ export function ServicesPage() {
       <div className="grid gap-8 lg:grid-cols-12 mb-8 items-center">
         <div className="lg:col-span-7 space-y-3">
           <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">
-            Shamiana Store & Homely Catering
+            Everything Your Event Needs
           </span>
           <h1 className="font-display text-3xl font-bold text-stone-100 sm:text-4xl">
-            Event Services, Setup & Food Add-Ons
+            Event Services, Set Up Before Your Guests Arrive
           </h1>
           <p className="text-sm text-stone-300 leading-relaxed max-w-2xl">
-            Customize your 48-seat room booking with Shamiana store essentials — extra podium guest chairs, fresh floral arrangements, stage lighting, wireless mics, canopies, and freshly prepared Karnataka homemade meals.
+            Planning a seminar, workshop, felicitation, or meetup? Add stage lighting, special chairs for your chief guests, fresh flowers, a pure veg lunch, and hi-tea to your room booking. We set it all up, so you can focus on your event.
           </p>
         </div>
-        <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-amber-500/20 bg-[#17191D] p-4 space-y-1.5">
-            <Flower2 className="h-5 w-5 text-amber-400" />
-            <div className="font-display text-sm font-bold text-stone-100">Shamiana Store</div>
-            <p className="text-xs text-stone-400">Podium chairs, flowers, LED lighting, mics & draped tables.</p>
-          </div>
-          <div className="rounded-2xl border border-emerald-500/20 bg-[#17191D] p-4 space-y-1.5">
-            <UtensilsCrossed className="h-5 w-5 text-emerald-400" />
-            <div className="font-display text-sm font-bold text-stone-100">Karnataka Food</div>
-            <p className="text-xs text-stone-400">Homely Ragi Mudde, Bisi Bele Bath & snacks served warm.</p>
-          </div>
+        <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {[
+            { icon: LampCeiling, title: 'Lighting', desc: 'Stage spots & backdrop lights', tone: 'text-amber-400' },
+            { icon: Package, title: 'Special Chairs', desc: 'Dais, guest chairs & covers', tone: 'text-amber-400' },
+            { icon: Flower2, title: 'Flowers', desc: 'Podium, entrance & bouquets', tone: 'text-amber-400' },
+            { icon: UtensilsCrossed, title: 'Veg Lunch', desc: 'Home-style Karnataka meals', tone: 'text-emerald-400' },
+            { icon: Coffee, title: 'Hi-Tea', desc: 'Chai, filter coffee & snacks', tone: 'text-emerald-400' },
+          ].map(({ icon: Icon, title, desc, tone }) => (
+            <div key={title} className="rounded-2xl border border-white/10 bg-[#17191D] p-3 space-y-1">
+              <Icon className={`h-5 w-5 ${tone}`} />
+              <div className="font-display text-sm font-bold text-stone-100">{title}</div>
+              <p className="text-[11px] text-stone-400">{desc}</p>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -203,7 +206,7 @@ export function ServicesPage() {
             }`}
           >
             <Sparkles className="h-4 w-4" />
-            Shamiana & Event Store ({shamianaItems.length})
+            Lighting, Chairs & Flowers ({shamianaItems.length})
           </button>
           <button
             onClick={() => setActiveTab('food')}
@@ -214,20 +217,35 @@ export function ServicesPage() {
             }`}
           >
             <UtensilsCrossed className="h-4 w-4" />
-            Karnataka Homemade Food ({foodMenu.length})
+            Veg Lunch & Hi-Tea ({foodMenu.length})
           </button>
         </div>
 
-        {activeTab === 'shamiana' && (
+        {activeTab === 'food' && (
           <div className="flex flex-wrap gap-1.5">
             {[
-              { id: 'all', label: 'All Items' },
-              { id: 'seating', label: 'Podium Chairs' },
-              { id: 'decor', label: 'Flowers' },
-              { id: 'lighting', label: 'Lighting' },
-              { id: 'audio_visual', label: 'Audio/Mic' },
-              { id: 'shamiana', label: 'Shamiana & Tables' },
+              { id: 'all' as const, label: 'All' },
+              { id: 'lunch' as const, label: FOOD_GROUP_LABELS.lunch },
+              { id: 'hi_tea' as const, label: FOOD_GROUP_LABELS.hi_tea },
             ].map((chip) => (
+              <button
+                key={chip.id}
+                onClick={() => setFoodFilter(chip.id)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  foodFilter === chip.id
+                    ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                    : 'bg-white/5 text-stone-400 hover:bg-white/10'
+                }`}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'shamiana' && (
+          <div className="flex flex-wrap gap-1.5">
+            {EVENT_SERVICE_FILTERS.map((chip) => (
               <button
                 key={chip.id}
                 onClick={() => setShamianaFilter(chip.id)}
@@ -265,7 +283,7 @@ export function ServicesPage() {
                     <div>
                       <div className="flex items-center justify-between text-xs">
                         <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-medium text-amber-300">
-                          {SHAMIANA_CATEGORY_LABELS[item.category] ?? item.category}
+                          {EVENT_SERVICE_CATEGORY_LABELS[item.category] ?? item.category}
                         </span>
                         <span className="font-mono text-stone-400">Max {item.max_quantity}</span>
                       </div>
@@ -304,7 +322,7 @@ export function ServicesPage() {
                   </div>
                 );
               })
-            : foodMenu.map((item) => {
+            : filteredFood.map((item) => {
                 const qty = foodQty[item.id] ?? 0;
                 return (
                   <div
@@ -313,8 +331,8 @@ export function ServicesPage() {
                   >
                     <div>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-medium text-emerald-300 capitalize">
-                          {item.category.replace('_', ' ')} · Pure Veg
+                        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-medium text-emerald-300">
+                          {FOOD_GROUP_LABELS[foodGroup(item.category)]} · Pure Veg
                         </span>
                         <span className="font-mono text-stone-400">{item.daily_remaining} left</span>
                       </div>
@@ -367,7 +385,7 @@ export function ServicesPage() {
               </div>
             ) : !user ? (
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-xs text-stone-300 space-y-2">
-                <p>Sign in or book the room first to attach Shamiana store items and meals.</p>
+                <p>Sign in or book the room first to attach event services, lunch, and hi-tea.</p>
                 {authConfig?.demoMode ? (
                   <button
                     onClick={() => quickDemoLogin('institution').catch(() => undefined)}
@@ -416,7 +434,7 @@ export function ServicesPage() {
                 </select>
                 {isSingleSeatSelected && (
                   <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
-                    Single-seat bookings support <strong>Karnataka Food add-ons only</strong>. Select a Room/Event booking for Shamiana Store items.
+                    Single-seat bookings support <strong>veg lunch &amp; hi-tea only</strong>. Select a Room/Event booking for lighting, chairs, and flowers.
                   </div>
                 )}
               </div>
@@ -425,7 +443,7 @@ export function ServicesPage() {
             {foodTotalInr > 0 && (
               <div>
                 <label className="flex items-center gap-1.5 text-xs text-stone-400">
-                  <Clock className="h-3.5 w-3.5 text-amber-400" /> Preferred Meal Serving Time (IST)
+                  <Clock className="h-3.5 w-3.5 text-amber-400" /> Preferred Lunch / Hi-Tea Serving Time (IST)
                 </label>
                 <input
                   type="time"
@@ -439,7 +457,7 @@ export function ServicesPage() {
             <div>
               <label className="text-xs text-stone-400">Setup / Flower / Dietary Notes</label>
               <input
-                placeholder="e.g. White & marigold podium flowers, less spicy sambar"
+                placeholder="e.g. White & marigold podium flowers, 2 chief guest chairs, hi-tea at 4 PM"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
@@ -448,11 +466,11 @@ export function ServicesPage() {
 
             <div className="space-y-1.5 border-t border-white/10 pt-3 text-xs text-stone-300">
               <div className="flex justify-between">
-                <span className="flex items-center gap-1.5"><LampCeiling className="h-3.5 w-3.5 text-amber-400" /> Shamiana Store</span>
+                <span className="flex items-center gap-1.5"><LampCeiling className="h-3.5 w-3.5 text-amber-400" /> Lighting, Chairs &amp; Flowers</span>
                 <span className="font-mono">₹{shamianaTotalInr}</span>
               </div>
               <div className="flex justify-between">
-                <span className="flex items-center gap-1.5"><Mic className="h-3.5 w-3.5 text-emerald-400" /> Karnataka Food</span>
+                <span className="flex items-center gap-1.5"><UtensilsCrossed className="h-3.5 w-3.5 text-emerald-400" /> Veg Lunch &amp; Hi-Tea</span>
                 <span className="font-mono">₹{foodTotalInr}</span>
               </div>
               <div className="flex justify-between pt-2 font-display text-lg font-bold text-amber-300">

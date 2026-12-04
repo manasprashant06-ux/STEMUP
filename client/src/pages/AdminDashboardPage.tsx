@@ -83,7 +83,7 @@ export function AdminDashboardPage() {
       <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-4">
         <ShieldCheck className="mx-auto h-12 w-12 text-wood-400" />
         <h1 className="font-display text-2xl font-bold text-stone-100">Administrator Dashboard</h1>
-        <p className="text-sm text-stone-400">Sign in with StemUp Admin privileges to manage the 48-seat room, pricing, approvals, blackouts, and Karnataka food prep.</p>
+        <p className="text-sm text-stone-400">Sign in with StemUp Admin privileges to manage the 48-seat room, pricing, approvals, blackouts, event services, and food prep.</p>
         <Link
           to="/profile"
           className="inline-block rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-charcoal-950"
@@ -248,7 +248,7 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5">
-              <h2 className="font-display text-lg font-bold text-stone-100 mb-3">Top Karnataka Homemade Dishes</h2>
+              <h2 className="font-display text-lg font-bold text-stone-100 mb-3">Top Veg Lunch &amp; Hi-Tea Items</h2>
               <div className="space-y-2.5 text-xs">
                 {reports?.topDishes.length === 0 ? (
                   <p className="text-stone-400">No dish sales recorded yet.</p>
@@ -377,7 +377,7 @@ export function AdminDashboardPage() {
                       )}
                       <span className="font-mono text-stone-200">₹{b.room_subtotal_inr}</span>
                       {(b.services_subtotal_inr ?? 0) > 0 && (
-                        <> · Shamiana: <span className="font-mono text-amber-300">₹{b.services_subtotal_inr}</span></>
+                        <> · Event services: <span className="font-mono text-amber-300">₹{b.services_subtotal_inr}</span></>
                       )}
                       {b.food_subtotal_inr > 0 && (
                         <> · Food: <span className="font-mono text-emerald-300">₹{b.food_subtotal_inr}</span></>
@@ -434,7 +434,7 @@ export function AdminDashboardPage() {
                       <div className="font-semibold text-stone-200">Selected Add-Ons (Services &amp; Food)</div>
                       {b.serviceOrders?.map((so) => (
                         <div key={so.id} className="space-y-0.5 text-stone-300">
-                          <div className="text-amber-300 font-medium">Shamiana Store (₹{so.total_inr})</div>
+                          <div className="text-amber-300 font-medium">Event Services (₹{so.total_inr})</div>
                           {so.items?.map((it, idx) => (
                             <div key={idx} className="flex justify-between gap-2 pl-2 text-[11px]">
                               <span>{it.quantity}× {it.name} ({it.unitLabel})</span>
@@ -446,7 +446,7 @@ export function AdminDashboardPage() {
                       {b.foodOrders?.map((fo) => (
                         <div key={fo.id} className="space-y-0.5 text-stone-300">
                           <div className="text-emerald-300 font-medium">
-                            Karnataka Food · Serve {formatIstTime(fo.serving_time)} (₹{fo.total_inr})
+                            Lunch / Hi-Tea · Serve {formatIstTime(fo.serving_time)} (₹{fo.total_inr})
                           </div>
                           {fo.items?.map((it, idx) => (
                             <div key={idx} className="flex justify-between gap-2 pl-2 text-[11px]">
@@ -659,7 +659,7 @@ export function AdminDashboardPage() {
       {tab === 'food' && (
         <div className="grid gap-6 lg:grid-cols-12">
           <form onSubmit={handleAddFood} className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-3">
-            <h2 className="font-display text-lg font-bold text-stone-100">Add Karnataka Menu Item</h2>
+            <h2 className="font-display text-lg font-bold text-stone-100">Add Veg Lunch / Hi-Tea Item</h2>
             <input
               required
               placeholder="Dish Name"

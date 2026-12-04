@@ -163,7 +163,7 @@ export function PaymentModal({ booking, onClose, onSuccess }: PaymentModalProps)
           </div>
           {booking.food_subtotal_inr > 0 && (
             <div className="flex justify-between text-stone-300">
-              <span>Karnataka Homemade Food Add-on</span>
+              <span>Veg Lunch &amp; Hi-Tea Add-on</span>
               <span>₹{booking.food_subtotal_inr}</span>
             </div>
           )}

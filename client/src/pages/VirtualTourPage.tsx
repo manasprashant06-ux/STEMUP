@@ -32,38 +32,38 @@ interface TourStop {
 const TOUR_STOPS: TourStop[] = [
   {
     id: 'podium',
-    title: 'Speaker Podium, Display & Shamiana Zone',
+    title: 'Speaker Podium, Display & Stage Zone',
     subtitle: 'Front stage area for instructors, keynote speakers & VIP guests',
     zoneLabel: 'Front Stage',
     image: '/images/room-hero.jpg',
     hotspotX: '63%',
     hotspotY: '43%',
     description:
-      'Equipped with a crisp front presentation screen, HDMI + wireless casting, and spacious dais clearance. Customize this zone via Services with extra cushioned podium guest chairs, fresh flower decor, cordless mics, and LED stage lighting.',
+      'Equipped with a crisp front presentation screen, HDMI + wireless casting, and spacious dais clearance. Dress this zone for your event via Services with special chairs for chief guests, fresh flowers, and stage lighting.',
     highlights: [
       '4K front presentation display with HDMI & wireless cast',
       'Room for extra VIP guest chairs beside the speaker podium',
       'Supports fresh floral arrangements & warm stage spotlights',
     ],
-    ctaLabel: 'Explore Podium & Shamiana Add-Ons',
+    ctaLabel: 'Explore Event Services',
     ctaTo: '/services',
   },
   {
     id: 'hall',
-    title: 'Main 48-Seat Classroom & Seminar Hall',
-    subtitle: '6 rows × 8 ergonomic desks with central aisle (Rows A–F)',
+    title: 'Main 48-Seat Event & Seminar Hall',
+    subtitle: '8 rows of desks, 3 seats on each side of the centre aisle (Rows A–H)',
     zoneLabel: '48-Seat Grid',
     image: '/images/room-hero.jpg',
     hotspotX: '48%',
     hotspotY: '68%',
     description:
-      'One dedicated, centrally air-conditioned room arranged into Front Focus (Rows A–B), Center Collab (Rows C–D), and Rear Quiet (Rows E–F). Book bulk blocks (2–47 seats) or the exclusive 48-seat full room.',
+      'One dedicated, centrally air-conditioned room arranged into Front Focus (Rows A–C), Center Collab (Rows D–F), and Rear Quiet (Rows G–H). Book the whole room for your event, or bulk blocks of 2–47 seats.',
     highlights: [
       '48 ergonomic chairs and wide wooden study desks',
-      'Central walkway separating Columns 1–4 & 5–8',
+      'Centre aisle with 3 seats per desk on each side',
       'Exclusive single-room guarantee with zero walk-in overlap',
     ],
-    ctaLabel: 'Book the Room or Bulk Seats',
+    ctaLabel: 'Book the Room for Your Event',
     ctaTo: '/book-room',
   },
   {
@@ -86,20 +86,20 @@ const TOUR_STOPS: TourStop[] = [
   },
   {
     id: 'services',
-    title: 'Shamiana Decor, Lighting & Refreshment Service',
-    subtitle: 'Full event setup + freshly prepared Karnataka homemade meals',
+    title: 'Event Services: Lighting, Chairs, Flowers & Food',
+    subtitle: 'Everything your event needs, set up before guests arrive',
     zoneLabel: 'Services & Dining',
     image: '/images/karnataka-food.svg',
     hotspotX: '78%',
     hotspotY: '58%',
     description:
-      'Turn any room booking into a complete event: add shamiana entrance canopies, draped registration/buffet tables, tea/coffee flask stations, and fresh Karnataka meals delivered at your chosen serving time.',
+      'Turn any room booking into a complete event: add stage lighting, special chairs for chief guests, fresh flowers, a pure veg lunch, and hi-tea served at your chosen time.',
     highlights: [
-      'Shamiana canopies, draped tables & entrance garlands',
-      'Ragi Mudde, Bisi Bele Bath, Puliyogare & Neer Majjige',
+      'Stage lighting, special event chairs & fresh flowers',
+      'Pure veg lunch (Bisi Bele Bath, Ragi Mudde, Puliyogare) & hi-tea',
       'Served warm without reducing the 48-seat room capacity',
     ],
-    ctaLabel: 'Browse Services & Food Menu',
+    ctaLabel: 'Browse Event Services',
     ctaTo: '/services',
   },
   {
@@ -141,7 +141,7 @@ export function VirtualTourPage() {
             StemUp Virtual Tour &amp; Navigation Guide
           </h1>
           <p className="mt-1 text-sm text-stone-400 max-w-2xl">
-            Click any zone on the room preview or tour steps below to inspect the 48-seat Jayanagar room, podium &amp; shamiana setup options, and jump straight to what you need.
+            Click any zone on the room preview or tour steps below to inspect the 48-seat Jayanagar room, podium &amp; event setup options, and jump straight to what you need.
           </p>
         </div>
 
@@ -268,16 +268,16 @@ export function VirtualTourPage() {
           </div>
 
           <div className="space-y-2">
-            {['A', 'B', 'C', 'D', 'E', 'F'].map((row) => (
-              <div key={row} className="grid grid-cols-11 items-center gap-1.5 text-center text-[11px] font-mono">
+            {['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((row) => (
+              <div key={row} className="grid grid-cols-8 items-center gap-1.5 text-center text-[11px] font-mono">
                 <span className="text-stone-400 font-semibold">{row}</span>
-                {[1, 2, 3, 4].map((col) => (
+                {[1, 2, 3].map((col) => (
                   <div key={col} className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-1.5 text-emerald-200">
                     {row}{col}
                   </div>
                 ))}
                 <span className="text-[10px] text-stone-500">aisle</span>
-                {[5, 6, 7, 8].map((col) => (
+                {[4, 5, 6].map((col) => (
                   <div key={col} className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-1.5 text-emerald-200">
                     {row}{col}
                   </div>
@@ -301,10 +301,10 @@ export function VirtualTourPage() {
 
           <div className="space-y-2.5">
             {[
-              { to: '/book-seat', icon: Eye, title: 'Book a Seat', desc: 'Pick an individual weekday seat (Food add-ons only)' },
-              { to: '/book-room', icon: Users, title: 'Book the Room', desc: 'Reserve bulk seats (2–47) or full 48-seat room + Shamiana & Food' },
-              { to: '/services', icon: Package, title: 'Services (Shamiana & Food)', desc: 'Podium chairs, flowers, lighting, canopies & homemade meals' },
-              { to: '/events', icon: Sparkles, title: 'Weekend Events', desc: 'Browse Sat/Sun events or request the hall for your meetup' },
+              { to: '/book-room', icon: Users, title: 'Book the Room for an Event', desc: 'Workshops, seminars, classes & meetups: the full 48-seat room or bulk seats' },
+              { to: '/events', icon: Sparkles, title: 'Host a Weekend Event', desc: 'Browse Sat/Sun events or request the hall for your meetup' },
+              { to: '/services', icon: Package, title: 'Event Services', desc: 'Lighting, special chairs, flowers, veg lunch & hi-tea' },
+              { to: '/book-seat', icon: Eye, title: 'Book a Seat', desc: 'Work, study or attend online sessions (veg lunch & hi-tea add-ons)' },
               { to: '/my-bookings', icon: UtensilsCrossed, title: 'My Bookings & Passes', desc: 'View status, complete payment, or download pass codes' },
             ].map(({ to, icon: Icon, title, desc }) => (
               <Link

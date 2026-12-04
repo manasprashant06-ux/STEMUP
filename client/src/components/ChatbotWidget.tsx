@@ -43,11 +43,11 @@ export function ChatbotWidget() {
     {
       id: 'welcome',
       sender: 'bot',
-      text: 'Hi! I am the StemUp Assistant. Ask me anything about single-seat bookings, full-room reservations, Shamiana store items (chairs, flowers, lighting), Karnataka food, events, or the Virtual Tour.',
+      text: 'Hi! I am the StemUp Assistant. Ask me about booking the room for your event, event services (lighting, special chairs, flowers, veg lunch, hi-tea), single-seat bookings, or the Virtual Tour.',
       actions: [
-        { label: 'Book a Seat', to: '/book-seat' },
         { label: 'Book the Room', to: '/book-room' },
-        { label: 'Services Store', to: '/services' },
+        { label: 'Event Services', to: '/services' },
+        { label: 'Book a Seat', to: '/book-seat' },
         { label: 'Virtual Tour', to: '/virtual-tour' },
       ],
     },

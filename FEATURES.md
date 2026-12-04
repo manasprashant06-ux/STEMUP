@@ -36,7 +36,7 @@ Last updated: 3 December 2026.
 | `SEAT` | Individual weekday seat bookings | `server/src/services/booking.ts`, `server/src/routes/bookings.ts`, `client/src/pages/BookSeatPage.tsx`, `client/src/components/SeatMap48.tsx`, `client/src/pages/MyBookingsPage.tsx` |
 | `INST` | Institutional and recurring bookings | `server/src/services/institutional.ts`, `server/src/routes/institutional.ts`, `client/src/pages/BookRoomPage.tsx` |
 | `EVT` | Weekend events and attendees | `server/src/services/events.ts`, `server/src/routes/events.ts`, `client/src/pages/EventsPage.tsx` |
-| `FOOD` | Karnataka homemade food pre-orders | `server/src/services/catering.ts`, `server/src/routes/food.ts`, `client/src/pages/FoodPage.tsx` |
+| `FOOD` | Veg lunch and hi-tea pre-orders | `server/src/services/catering.ts`, `server/src/routes/food.ts`, `client/src/pages/ServicesPage.tsx` |
 | `PAY` | Payments, refunds and invoices | `server/src/services/payment.ts`, `server/src/routes/payments.ts`, `client/src/components/PaymentModal.tsx` |
 | `NOTIF` | Notifications | `server/src/services/audit.ts` (`createNotification`), `server/src/routes/notifications.ts` |
 | `ADM` | Administrator dashboard | `server/src/routes/admin.ts`, `client/src/pages/AdminDashboardPage.tsx` |
@@ -50,13 +50,13 @@ Last updated: 3 December 2026.
 
 | ID | Feature | Status | Roadmap | Code | Tests | Notes |
 |---|---|---|---|---|---|---|
-| CORE-01 | One room with exactly 48 seats (A1–F8, 6 rows × 8, aisle after column 4) | Done | — | `schema.sql` (`rooms`, `seats` checks), `db/seed.ts` | SEC-12 | Room id fixed to 1, capacity fixed to 48 |
+| CORE-01 | One room with exactly 48 seats (A1–H6: 8 rows, 3 seats each side of a centre aisle, matching the real room) | Done | — | `schema.sql` (`rooms`, `seats` checks), `db/seed.ts` | SEC-12 | Room id fixed to 1, capacity fixed to 48 |
 | CORE-02 | Availability engine: operating hours, weekday/weekend rules, min/max duration, buffers, blackouts, seat vs full-room conflicts, no bookings in the past | Done | 1.9 | `services/availability.ts` | TC-01…TC-10, TC-16, SEC-07 | Half-open time ranges; 15-minute grace for "past" |
 | CORE-03 | Concurrency-safe writes (advisory lock + serializable transactions) | Done | — | `services/availability.ts`, `db/client.ts` | TC-04, PG-01 | |
 | CORE-04 | Database-level double-booking guard (`btree_gist` exclusion constraint) | Done | 2.1 | `schema.sql` (`booking_seats_no_overlap`, triggers) | SEC-13, PG-02 | Violation `23P01` returned as `409` |
 | CORE-05 | Payment holds (15 min) and expiry sweep every 60 s | Done | — | `availability.ts` (`expireStaleHolds`), `server/src/index.ts` | TC-14 | |
 | CORE-06 | Day schedule endpoint (`GET /api/room/schedule`) | Done | — | `routes/room.ts` | — | API only; no web screen uses it yet |
-| CORE-07 | Configurable seat layout (coordinates per seat) and admin layout editor | Blocked | 2.4, 7.4 | `schema.sql`, `SeatMap48.tsx`, admin page | — | Needs StemUp to confirm the real seating arrangement |
+| CORE-07 | Configurable seat layout (coordinates per seat) and admin layout editor | Planned | 2.4, 7.4 | `schema.sql`, `SeatMap48.tsx`, admin page | LAYOUT-01, LAYOUT-02 | Real arrangement confirmed from the room photo (8 rows × 3 + 3); the fixed map now matches it. Per-seat coordinates and the editor are still to do |
 | CORE-08 | Rule-chain booking validation with explainable error codes | Planned | 2.5 | `services/availability.ts` | — | |
 | CORE-09 | Read-path performance (remove N+1 in "my bookings", no writes during availability reads) | Planned | 2.6 | `services/booking.ts`, `services/availability.ts` | — | |
 | CORE-10 | Waitlist when a slot is full | Planned | — | — | — | From open-source research; low priority |
@@ -106,12 +106,12 @@ Last updated: 3 December 2026.
 | EVT-04 | Paid attendee tickets: registration is issued only after a verified payment | Planned | 5.1 | `services/events.ts`, `services/payment.ts`, `EventsPage.tsx` | — | **Audit gap:** paid tickets currently register without payment |
 | EVT-05 | QR check-in page for organizers and admins | Planned | 5.2 | — | — | |
 
-## FOOD — Karnataka homemade food pre-orders
+## FOOD — Veg lunch and hi-tea pre-orders
 
 | ID | Feature | Status | Roadmap | Code | Tests | Notes |
 |---|---|---|---|---|---|---|
 | FOOD-01 | Menu and optional pre-order while booking a seat | Done | — | `services/catering.ts`, `BookSeatPage.tsx` | TC-15 | Never affects seat capacity |
-| FOOD-02 | Add food to an existing booking (Food page) | Done | — | `catering.ts` (`addFoodOrderToBooking`), `FoodPage.tsx` | — | |
+| FOOD-02 | Add lunch or hi-tea to an existing booking (Services page) | Done | — | `catering.ts` (`addFoodOrderToBooking`), `ServicesPage.tsx` | SVC-05 | All items are vegetarian |
 | FOOD-03 | Per-day stock (`food_daily_stock`), so Tuesday orders do not reduce Wednesday | Planned | 6.1 | `schema.sql`, `services/catering.ts` | — | **Audit gap:** stock is one global counter that never resets |
 | FOOD-04 | Ordering cut-off (for example 9 pm the day before) and serving time inside the booking window | Planned | 6.2 | `services/catering.ts`, admin settings | — | **Audit gap** |
 

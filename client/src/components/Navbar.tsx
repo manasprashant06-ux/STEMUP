@@ -5,10 +5,10 @@ import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home },
-  { to: '/book-seat', label: 'Book a Seat', icon: Calendar },
   { to: '/book-room', label: 'Book the Room', icon: Users },
   { to: '/events', label: 'Events', icon: Sparkles },
   { to: '/services', label: 'Services', icon: Package },
+  { to: '/book-seat', label: 'Book a Seat', icon: Calendar },
   { to: '/virtual-tour', label: 'Virtual Tour', icon: Eye },
   { to: '/my-bookings', label: 'My Bookings', icon: CreditCard },
   { to: '/profile', label: 'Profile', icon: UserIcon },
