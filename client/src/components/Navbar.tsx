@@ -14,9 +14,18 @@ const NAV_ITEMS = [
   { to: '/profile', label: 'Profile', icon: UserIcon },
 ];
 
+// Administrators only see what they need to run the room; the customer booking pages stay
+// reachable through "View Website".
+const ADMIN_NAV_ITEMS = [
+  { to: '/admin', label: 'Admin Dashboard', icon: ShieldCheck },
+  { to: '/', label: 'View Website', icon: Home },
+];
+
 export function Navbar() {
   const { user, quickDemoLogin, authConfig } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isAdmin = user?.role === 'admin';
+  const navItems = isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS;
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#111214]/90 backdrop-blur-xl">
@@ -51,7 +60,7 @@ export function Navbar() {
       </div>
 
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5">
+        <Link to={isAdmin ? '/admin' : '/'} className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl wood-gradient text-charcoal-950 font-display font-bold text-lg shadow-lg shadow-amber-900/20">
             S
           </div>
@@ -64,7 +73,7 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-1">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -81,21 +90,6 @@ export function Navbar() {
               {label}
             </NavLink>
           ))}
-          {user?.role === 'admin' && (
-            <NavLink
-              to="/admin"
-              className={({ isActive }) =>
-                `ml-1 flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                  isActive
-                    ? 'bg-wood-500 text-charcoal-950'
-                    : 'bg-wood-500/20 text-wood-300 ring-1 ring-wood-500/40 hover:bg-wood-500/30'
-                }`
-              }
-            >
-              <ShieldCheck className="h-4 w-4" />
-              Admin
-            </NavLink>
-          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -131,7 +125,7 @@ export function Navbar() {
       {mobileOpen && (
         <div className="border-t border-white/10 bg-[#15171B] px-4 py-3 lg:hidden">
           <div className="grid grid-cols-2 gap-2">
-            {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            {navItems.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -147,16 +141,6 @@ export function Navbar() {
                 {label}
               </NavLink>
             ))}
-            {user?.role === 'admin' && (
-              <NavLink
-                to="/admin"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 rounded-lg bg-wood-500/20 px-3 py-2.5 text-sm font-semibold text-wood-300"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                Admin Dashboard
-              </NavLink>
-            )}
           </div>
         </div>
       )}

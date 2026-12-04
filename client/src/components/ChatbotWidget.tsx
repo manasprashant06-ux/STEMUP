@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Bot, Loader2, MessageCircle, Search, Send, Sparkles, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 
 interface ChatAction {
@@ -30,7 +31,14 @@ const QUICK_PROMPTS = [
   'Room address & hours',
 ];
 
+// The assistant helps customers find and book things, so administrators don't see it.
 export function ChatbotWidget() {
+  const { user } = useAuth();
+  if (user?.role === 'admin') return null;
+  return <ChatbotPanel />;
+}
+
+function ChatbotPanel() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
