@@ -7,7 +7,8 @@ export async function listServiceItems(db: DbClient, includeUnavailable = false)
   const res = await db.query<Record<string, unknown>>(
     `SELECT * FROM service_items
      ${includeUnavailable ? '' : 'WHERE is_available = TRUE'}
-     ORDER BY category ASC, price_inr ASC, name ASC`
+     ORDER BY CASE category WHEN 'lighting' THEN 1 WHEN 'seating' THEN 2 WHEN 'decor' THEN 3 ELSE 4 END,
+              price_inr ASC, name ASC`
   );
   return res.rows;
 }
@@ -22,7 +23,7 @@ export async function createServiceOrderInTx(
   }
 ): Promise<{ orderId: string; totalInr: number }> {
   if (!params.items || params.items.length === 0) {
-    throw new AppError(400, 'EMPTY_SERVICE_ORDER', 'Select at least one Shamiana or event service add-on');
+    throw new AppError(400, 'EMPTY_SERVICE_ORDER', 'Select at least one event service add-on (lighting, chairs or flowers)');
   }
 
   const orderId = uuidv4();
@@ -107,7 +108,7 @@ export async function addServiceOrderToBooking(
       throw new AppError(
         400,
         'SHAMIANA_NOT_ALLOWED_FOR_SEAT',
-        'Shamiana & event store add-ons are only available for Room and Event bookings. Individual seat bookings support Karnataka Food add-ons only.'
+        'Lighting, special chairs and flowers are only available for Room and Event bookings. Individual seat bookings support veg lunch and hi-tea add-ons only.'
       );
     }
     if (['cancelled', 'rejected', 'expired'].includes(booking.status)) {
@@ -141,7 +142,7 @@ export async function addServiceOrderToBooking(
     await createNotification(tx, {
       userId: params.userId,
       bookingId: booking.id,
-      title: `Shamiana Services Added to ${booking.booking_code}`,
+      title: `Event Services Added to ${booking.booking_code}`,
       message: `Event add-ons (₹${totalInr}) attached to your room booking.`,
     });
 

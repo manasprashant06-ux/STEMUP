@@ -137,10 +137,10 @@ export function BookSeatPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">Weekday Seat Booking (Mon–Fri)</span>
-          <h1 className="mt-1 font-display text-3xl font-bold text-stone-100">Book Your Individual Seat</h1>
-          <p className="mt-1 text-sm text-stone-400">
-            Select your date, duration, exact desk out of 48, and optional Karnataka homemade lunch.
+          <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">Weekday Seat Booking (Mon–Fri) · For Students &amp; Professionals</span>
+          <h1 className="mt-1 font-display text-3xl font-bold text-stone-100">A Quiet Desk to Work, Study &amp; Build</h1>
+          <p className="mt-1 max-w-2xl text-sm text-stone-400">
+            Work on your project, attend an online class or interview, or sit together with your hackathon team. Cafés aren't made for long hours; our desks come with power, Ethernet, Wi-Fi, and A/C from ₹99/hr. Pick your date, duration, and exact seat, and add a veg lunch or hi-tea if you like.
           </p>
         </div>
         {availability && (
@@ -256,15 +256,15 @@ export function BookSeatPage() {
             />
           )}
 
-          {/* Optional Karnataka Food Add-On */}
+          {/* Optional veg lunch & hi-tea add-on */}
           <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-stone-100">
                   <UtensilsCrossed className="h-4 w-4 text-wood-400" />
-                  Optional Karnataka Homemade Food Pre-Order
+                  Optional Veg Lunch &amp; Hi-Tea Pre-Order
                 </h3>
-                <p className="text-xs text-stone-400">Fresh homely meals prepared for your chosen serving time.</p>
+                <p className="text-xs text-stone-400">Pure veg, home-style food served at your chosen time.</p>
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-stone-400">Serve at:</span>
@@ -366,7 +366,7 @@ export function BookSeatPage() {
                 <span>₹{roomTotal}</span>
               </div>
               <div className="flex justify-between text-stone-300">
-                <span>Homemade Food Add-on</span>
+                <span>Veg Lunch &amp; Hi-Tea Add-on</span>
                 <span>₹{foodTotal}</span>
               </div>
               <div className="flex justify-between border-t border-white/10 pt-2 font-display text-lg font-bold text-amber-300">

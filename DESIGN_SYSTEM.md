@@ -40,7 +40,7 @@
 1. **Single-Room Scope Banner / Pill:** Subtle persistent indicator reminding users: *"1 Designated Room · 48 Seats · 2nd Floor, Achyuta Nilaya, Jayanagar"*.
 2. **Interactive 48-Seat Matrix (`SeatMap48`):**
    - Front-facing **Presentation Display** bar at top.
-   - 6 rows (`A`–`F`) × 8 columns (`1`–`8`) with center aisle (`cols 1–4 | aisle | cols 5–8`).
+   - 8 rows (`A`–`H`), each a pair of 3-seat desks either side of a centre aisle (`seats 1–3 | aisle | seats 4–6`), matching the real room.
    - Clear legend: Available (Emerald/Charcoal), Selected (Amber Glow), Occupied (Muted Charcoal/Lock), Institutional Block (Sky), Full-Room / Blackout Overlay.
    - Hover/focus tooltip showing seat code (`B4`), zone (`Front Focus`), and Power/Ethernet badge.
 3. **Real-Time Sticky Summary Drawer:** Shows selected date, IST slot, seats, room subtotal, food add-on subtotal, and total INR (`₹`) with 1-click checkout.

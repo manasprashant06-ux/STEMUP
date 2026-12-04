@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS seats (
   room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
   seat_code TEXT UNIQUE NOT NULL,
   row_label TEXT NOT NULL,
-  col_number INTEGER NOT NULL CHECK (col_number BETWEEN 1 AND 8),
+  col_number INTEGER NOT NULL CHECK (col_number BETWEEN 1 AND 8), -- room uses 1-6 (3 | aisle | 3)
   zone TEXT NOT NULL CHECK (zone IN ('front_focus', 'center_collaborative', 'rear_quiet')),
   has_ethernet BOOLEAN NOT NULL DEFAULT TRUE,
   has_power_outlet BOOLEAN NOT NULL DEFAULT TRUE,
@@ -401,3 +401,22 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Seat layout matches the physical room: 8 rows (A-H), 3 seats left of the centre aisle (1-3)
+-- and 3 seats right of it (4-6). Databases seeded with the old 6 x 8 grid are renumbered in place;
+-- seat ids stay the same, so existing bookings keep pointing at the same seat records.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM seats WHERE col_number > 6) THEN
+    UPDATE seats SET seat_code = 'TMP-' || id::text;
+    UPDATE seats
+       SET row_label = chr(65 + (id - 1) / 6),
+           col_number = ((id - 1) % 6) + 1,
+           seat_code = chr(65 + (id - 1) / 6) || (((id - 1) % 6) + 1)::text,
+           zone = CASE
+                    WHEN (id - 1) / 6 < 3 THEN 'front_focus'
+                    WHEN (id - 1) / 6 < 6 THEN 'center_collaborative'
+                    ELSE 'rear_quiet'
+                  END;
+  END IF;
+END $$;

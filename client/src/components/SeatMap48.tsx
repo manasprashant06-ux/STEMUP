@@ -19,23 +19,42 @@ export function SeatMap48({
   readOnly = false,
 }: SeatMap48Props) {
   const selectedSet = new Set(selectedSeatIds);
-  const rows = ['A', 'B', 'C', 'D', 'E', 'F'];
+  // Matches the physical room: 8 rows of desks, 3 seats either side of the centre aisle.
+  const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
   const zoneLabel = (row: string) => {
-    if (row === 'A' || row === 'B') return 'Front Focus';
-    if (row === 'C' || row === 'D') return 'Center Collab';
+    if ('ABC'.includes(row)) return 'Front Focus';
+    if ('DEF'.includes(row)) return 'Center Collab';
     return 'Rear Quiet';
   };
+
+  const renderDesk = (deskSeats: SeatAvailabilityItem[]) => (
+    <div className="flex-1">
+      <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
+        {deskSeats.map((seat) => (
+          <SeatButton
+            key={seat.id}
+            seat={seat}
+            selected={selectedSet.has(seat.id)}
+            readOnly={readOnly}
+            onClick={() => onToggleSeat(seat.id)}
+          />
+        ))}
+      </div>
+      {/* Shared wooden desk for the three seats */}
+      <div className="mt-1 h-1.5 rounded-full bg-gradient-to-r from-wood-600/70 via-wood-500/70 to-wood-600/70" aria-hidden="true" />
+    </div>
+  );
 
   return (
     <div className="rounded-2xl border border-white/10 bg-[#17191D] p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-base font-semibold text-stone-100">
-            Interactive 48-Seat Classroom & Seminar Map
+            Interactive 48-Seat Room Map
           </h3>
           <p className="text-xs text-stone-400">
-            Every desk includes AC power outlet, wired Ethernet port, and Wi-Fi.
+            8 rows of desks · 3 seats on each side of the centre aisle · power, Ethernet and Wi-Fi at every seat.
           </p>
         </div>
 
@@ -70,46 +89,30 @@ export function SeatMap48({
         </div>
       )}
 
-      <div className="space-y-2.5 overflow-x-auto pb-2">
+      <div className="mx-auto max-w-2xl space-y-2.5 overflow-x-auto pb-2">
         {rows.map((row) => {
           const rowSeats = seats.filter((s) => s.rowLabel === row).sort((a, b) => a.colNumber - b.colNumber);
-          const leftHalf = rowSeats.filter((s) => s.colNumber <= 4);
-          const rightHalf = rowSeats.filter((s) => s.colNumber >= 5);
+          const leftDesk = rowSeats.filter((s) => s.colNumber <= 3);
+          const rightDesk = rowSeats.filter((s) => s.colNumber >= 4);
 
           return (
-            <div key={row} className="flex min-w-[540px] items-center gap-3">
-              <div className="w-24 shrink-0 text-right">
-                <span className="font-mono text-xs font-semibold text-stone-300">Row {row}</span>
-                <div className="text-[10px] text-stone-500">{zoneLabel(row)}</div>
+            <div key={row} className="flex min-w-[300px] items-start gap-2 sm:gap-3">
+              <div className="w-5 shrink-0 pt-2.5 text-right sm:w-24 sm:pt-1.5">
+                <span className="font-mono text-xs font-semibold text-stone-300">
+                  <span className="sm:hidden">{row}</span>
+                  <span className="hidden sm:inline">Row {row}</span>
+                </span>
+                <div className="hidden text-[10px] text-stone-500 sm:block">{zoneLabel(row)}</div>
               </div>
 
-              <div className="grid flex-1 grid-cols-4 gap-2">
-                {leftHalf.map((seat) => (
-                  <SeatButton
-                    key={seat.id}
-                    seat={seat}
-                    selected={selectedSet.has(seat.id)}
-                    readOnly={readOnly}
-                    onClick={() => onToggleSeat(seat.id)}
-                  />
-                ))}
+              {renderDesk(leftDesk)}
+
+              {/* Centre aisle */}
+              <div className="flex w-5 shrink-0 self-stretch items-center justify-center sm:w-10" aria-hidden="true">
+                <div className="h-full w-2.5 rounded sm:w-4 bg-[repeating-linear-gradient(180deg,rgba(225,29,72,0.35)_0_6px,rgba(120,113,108,0.25)_6px_12px)]" />
               </div>
 
-              <div className="w-6 shrink-0 text-center text-[10px] uppercase tracking-widest text-stone-600">
-                |
-              </div>
-
-              <div className="grid flex-1 grid-cols-4 gap-2">
-                {rightHalf.map((seat) => (
-                  <SeatButton
-                    key={seat.id}
-                    seat={seat}
-                    selected={selectedSet.has(seat.id)}
-                    readOnly={readOnly}
-                    onClick={() => onToggleSeat(seat.id)}
-                  />
-                ))}
-              </div>
+              {renderDesk(rightDesk)}
             </div>
           );
         })}
@@ -120,7 +123,7 @@ export function SeatMap48({
           <span className="flex items-center gap-1"><PlugZap className="h-3.5 w-3.5 text-amber-400" /> Power at all 48 desks</span>
           <span className="flex items-center gap-1"><Wifi className="h-3.5 w-3.5 text-sky-400" /> Ethernet + Dual-ISP Wi-Fi</span>
         </div>
-        <span>Center walkway separates Columns 1–4 & 5–8</span>
+        <span>Centre aisle separates seats 1–3 and 4–6 in every row</span>
       </div>
     </div>
   );

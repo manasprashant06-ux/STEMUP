@@ -204,4 +204,45 @@ describe('Services (Shamiana Store + Food) & Room Add-Ons', () => {
       env.gemini.apiKey = prevKey;
     }
   });
+
+  it('SVC-05: catalog offers lighting, special chairs, flowers, veg lunch and hi-tea only', async () => {
+    const res = await request(app).get('/api/services/catalog');
+    const categories = new Set(res.body.shamianaItems.map((i: { category: string }) => i.category));
+    expect([...categories].sort()).toEqual(['decor', 'lighting', 'seating']);
+    expect(res.body.shamianaItems.some((i: { name: string }) => /canopy|mic|red carpet/i.test(i.name))).toBe(false);
+    expect(res.body.foodItems.every((f: { is_vegetarian: boolean }) => f.is_vegetarian)).toBe(true);
+    expect(res.body.foodItems.some((f: { name: string }) => /hi-tea/i.test(f.name))).toBe(true);
+  });
+
+  it('LAYOUT-01: room has 8 rows (A-H) of 3 + 3 seats around a centre aisle', async () => {
+    const seats = await db.query<{ id: number; seat_code: string; row_label: string; col_number: number }>(
+      `SELECT id, seat_code, row_label, col_number FROM seats ORDER BY id`
+    );
+    expect(seats.rowCount).toBe(48);
+    expect(new Set(seats.rows.map((s) => s.row_label))).toEqual(new Set(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']));
+    expect(Math.max(...seats.rows.map((s) => s.col_number))).toBe(6);
+    expect(seats.rows[0].seat_code).toBe('A1');
+    expect(seats.rows[47].seat_code).toBe('H6');
+  });
+
+  it('LAYOUT-02: a database on the old 6 x 8 grid is renumbered to 8 rows of 3 + 3 on migration', async () => {
+    await db.query(`UPDATE seats SET seat_code = 'OLD-' || id::text`);
+    await db.query(
+      `UPDATE seats
+          SET row_label = chr(65 + (id - 1) / 8),
+              col_number = ((id - 1) % 8) + 1,
+              seat_code = chr(65 + (id - 1) / 8) || (((id - 1) % 8) + 1)::text`
+    );
+    const before = await db.query<{ seat_code: string }>(`SELECT seat_code FROM seats WHERE id = 48`);
+    expect(before.rows[0].seat_code).toBe('F8');
+
+    await runMigrations(db);
+
+    const after = await db.query<{ id: number; seat_code: string; col_number: number }>(
+      `SELECT id, seat_code, col_number FROM seats ORDER BY id`
+    );
+    expect(after.rows[6].seat_code).toBe('B1');
+    expect(after.rows[47].seat_code).toBe('H6');
+    expect(Math.max(...after.rows.map((s) => s.col_number))).toBe(6);
+  });
 });

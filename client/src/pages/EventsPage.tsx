@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, CheckCircle2, Sparkles, Ticket, Users, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, formatIstDateTime, getNextSaturdayDateStr, istInputToIso } from '../lib/api';
@@ -19,7 +19,8 @@ const EVENT_CATEGORIES = [
 export function EventsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'discover' | 'host'>('discover');
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<'discover' | 'host'>(searchParams.get('tab') === 'host' ? 'host' : 'discover');
   const [events, setEvents] = useState<PublishedEvent[]>([]);
   const [rsvpEvent, setRsvpEvent] = useState<PublishedEvent | null>(null);
   const [rsvpForm, setRsvpForm] = useState({ name: '', email: '', phone: '' });
@@ -340,7 +341,7 @@ export function EventsPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-stone-400">Karnataka Food / Catering Requirements</label>
+              <label className="text-xs text-stone-400">Veg Lunch / Hi-Tea Requirements</label>
               <input
                 value={foodRequirements}
                 onChange={(e) => setFoodRequirements(e.target.value)}
