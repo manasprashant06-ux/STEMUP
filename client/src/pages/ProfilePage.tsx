@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   CheckCircle2,
@@ -61,8 +62,10 @@ function GoogleIcon() {
 }
 
 export function ProfilePage() {
+  const navigate = useNavigate();
   const {
     user,
+    loading: authLoading,
     authConfig,
     loginWithEmail,
     registerWithEmail,
@@ -74,6 +77,19 @@ export function ProfilePage() {
     quickDemoLogin,
     logout,
   } = useAuth();
+
+  // Send an administrator to the dashboard right after signing in on this page
+  // (not when an already signed-in admin opens their profile).
+  const wasSignedOut = useRef(false);
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      wasSignedOut.current = true;
+    } else if (user.role === 'admin' && wasSignedOut.current) {
+      wasSignedOut.current = false;
+      navigate('/admin');
+    }
+  }, [authLoading, user, navigate]);
 
   const [authTab, setAuthTab] = useState<'otp' | 'email' | 'register'>('otp');
 
