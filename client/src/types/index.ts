@@ -89,6 +89,17 @@ export interface FoodItem {
   image_url: string | null;
 }
 
+export interface ServiceItem {
+  id: string;
+  name: string;
+  category: 'seating' | 'decor' | 'lighting' | 'audio_visual' | 'shamiana' | 'hospitality';
+  description: string;
+  price_inr: number;
+  unit_label: string;
+  max_quantity: number;
+  is_available: boolean;
+}
+
 export interface BookingDetail {
   id: string;
   booking_code: string;
@@ -108,6 +119,9 @@ export interface BookingDetail {
   payment_status: string;
   room_subtotal_inr: number;
   food_subtotal_inr: number;
+  services_subtotal_inr?: number;
+  original_room_subtotal_inr?: number | null;
+  original_total_price_inr?: number | null;
   discount_inr: number;
   total_price_inr: number;
   deposit_required_inr: number;
@@ -115,8 +129,21 @@ export interface BookingDetail {
   cancellation_reason: string | null;
   refund_amount_inr: number;
   admin_notes: string | null;
+  custom_requirements?: string | null;
+  quote_reason?: string | null;
   purpose: string | null;
   qr_pass_code: string;
+  event_name?: string;
+  event_category?: string;
+  event_description?: string;
+  event_is_published?: boolean;
+  organizer_name?: string;
+  organizer_phone?: string;
+  organizer_email?: string;
+  expected_audience?: number;
+  seating_requirements?: string | null;
+  technical_requirements?: string | null;
+  food_requirements?: string | null;
   seats?: Array<{ id: number; seat_code: string; row_label: string; col_number: number; zone: string }>;
   foodOrders?: Array<{
     id: string;
@@ -125,6 +152,21 @@ export interface BookingDetail {
     total_inr: number;
     notes?: string | null;
     items: Array<{ foodItemId: string; name: string; quantity: number; unitPriceInr: number; lineTotalInr: number }>;
+  }>;
+  serviceOrders?: Array<{
+    id: string;
+    status: string;
+    total_inr: number;
+    notes?: string | null;
+    items: Array<{
+      serviceItemId: string;
+      name: string;
+      category: string;
+      unitLabel: string;
+      quantity: number;
+      unitPriceInr: number;
+      lineTotalInr: number;
+    }>;
   }>;
   payments?: Array<{
     id: string;

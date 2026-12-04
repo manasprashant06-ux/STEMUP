@@ -255,6 +255,43 @@ CREATE TABLE IF NOT EXISTS food_order_items (
   line_total_inr INTEGER NOT NULL
 );
 
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS services_subtotal_inr INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS custom_requirements TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS quote_reason TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS original_room_subtotal_inr INTEGER;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS original_total_price_inr INTEGER;
+
+CREATE TABLE IF NOT EXISTS service_items (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('seating', 'decor', 'lighting', 'audio_visual', 'shamiana', 'hospitality')),
+  description TEXT NOT NULL,
+  price_inr INTEGER NOT NULL CHECK (price_inr > 0),
+  unit_label TEXT NOT NULL DEFAULT 'per booking',
+  max_quantity INTEGER NOT NULL DEFAULT 20,
+  is_available BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS service_orders (
+  id UUID PRIMARY KEY,
+  booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('pending', 'confirmed', 'preparing', 'served', 'cancelled')),
+  total_inr INTEGER NOT NULL DEFAULT 0,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS service_order_items (
+  id UUID PRIMARY KEY,
+  service_order_id UUID NOT NULL REFERENCES service_orders(id) ON DELETE CASCADE,
+  service_item_id UUID NOT NULL REFERENCES service_items(id),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  unit_price_inr INTEGER NOT NULL,
+  line_total_inr INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS payments (
   id UUID PRIMARY KEY,
   booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,

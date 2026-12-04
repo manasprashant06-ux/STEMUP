@@ -206,6 +206,26 @@ export async function getBookingById(db: DbClient, bookingId: string) {
     [bookingId]
   );
 
+  const serviceRes = await db.query<Record<string, unknown>>(
+    `SELECT so.*, json_agg(
+       json_build_object(
+         'serviceItemId', soi.service_item_id,
+         'name', si.name,
+         'category', si.category,
+         'unitLabel', si.unit_label,
+         'quantity', soi.quantity,
+         'unitPriceInr', soi.unit_price_inr,
+         'lineTotalInr', soi.line_total_inr
+       )
+     ) AS items
+     FROM service_orders so
+     JOIN service_order_items soi ON soi.service_order_id = so.id
+     JOIN service_items si ON si.id = soi.service_item_id
+     WHERE so.booking_id = $1
+     GROUP BY so.id`,
+    [bookingId]
+  );
+
   const evRes = await db.query<Record<string, unknown>>(
     `SELECT * FROM event_details WHERE booking_id = $1`,
     [bookingId]
@@ -215,6 +235,7 @@ export async function getBookingById(db: DbClient, bookingId: string) {
     ...booking,
     seats: seatsRes.rows,
     foodOrders: foodRes.rows,
+    serviceOrders: serviceRes.rows,
     payments: payRes.rows,
     eventDetails: evRes.rows[0] ?? null,
   };
@@ -292,6 +313,7 @@ export async function cancelBooking(
       );
     }
     await tx.query(`UPDATE food_orders SET status = 'cancelled' WHERE booking_id = $1`, [booking.id]);
+    await tx.query(`UPDATE service_orders SET status = 'cancelled' WHERE booking_id = $1`, [booking.id]);
 
     await tx.query(
       `UPDATE bookings
