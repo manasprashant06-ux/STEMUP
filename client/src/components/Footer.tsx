@@ -47,9 +47,11 @@ export function Footer() {
               Bookings grant access exclusively to StemUp’s designated 48-seat classroom/event room, not private internal office rooms.
             </p>
           </div>
-          <div className="mt-3 flex gap-3 text-xs">
+          <div className="mt-3 flex flex-wrap gap-3 text-xs">
             <Link to="/book-seat" className="text-wood-300 hover:underline">Book a Seat</Link>
-            <Link to="/book-room" className="text-wood-300 hover:underline">Institutional</Link>
+            <Link to="/book-room" className="text-wood-300 hover:underline">Book the Room</Link>
+            <Link to="/services" className="text-wood-300 hover:underline">Services</Link>
+            <Link to="/virtual-tour" className="text-wood-300 hover:underline">Virtual Tour</Link>
             <Link to="/events" className="text-wood-300 hover:underline">Events</Link>
           </div>
         </div>

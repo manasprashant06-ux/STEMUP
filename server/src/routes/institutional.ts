@@ -45,6 +45,29 @@ export function createInstitutionalRouter(db: DbAdapter) {
           seatIds: z.array(z.number().int().min(1).max(48)).optional(),
           notes: z.string().max(500).optional(),
           skipConflictingDates: z.boolean().optional(),
+          foodOrder: z
+            .object({
+              servingTime: z.string().regex(/^\d{2}:\d{2}$/),
+              notes: z.string().max(240).optional(),
+              items: z.array(
+                z.object({
+                  foodItemId: z.string().uuid(),
+                  quantity: z.number().int().min(1).max(50),
+                })
+              ),
+            })
+            .optional(),
+          shamianaOrder: z
+            .object({
+              notes: z.string().max(300).optional(),
+              items: z.array(
+                z.object({
+                  serviceItemId: z.string().uuid(),
+                  quantity: z.number().int().min(1).max(20),
+                })
+              ),
+            })
+            .optional(),
         })
         .parse(req.body);
 

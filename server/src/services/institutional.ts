@@ -11,6 +11,8 @@ import {
   validateWindowAgainstRoomRules,
 } from './availability.js';
 import { generateBookingCode, getBookingById } from './booking.js';
+import { createFoodOrderInTx } from './catering.js';
+import { createServiceOrderInTx } from './services.js';
 
 export interface InstitutionalConflictCheckInput {
   startDate: string;
@@ -124,6 +126,15 @@ export async function createInstitutionalRequest(
     seatIds?: number[];
     notes?: string;
     skipConflictingDates?: boolean;
+    foodOrder?: {
+      servingTime: string;
+      notes?: string;
+      items: Array<{ foodItemId: string; quantity: number }>;
+    };
+    shamianaOrder?: {
+      notes?: string;
+      items: Array<{ serviceItemId: string; quantity: number }>;
+    };
   }
 ) {
   const effectiveSeatCount = params.isFullRoom ? 48 : params.seatCount;
@@ -225,7 +236,7 @@ export async function createInstitutionalRequest(
         `INSERT INTO bookings (
           id, booking_code, user_id, room_id, series_id, booking_type, is_full_room, seat_count,
           start_at, end_at, buffer_minutes, status, approval_status, payment_status,
-          room_subtotal_inr, total_price_inr, purpose, qr_pass_code, admin_notes
+          room_subtotal_inr, total_price_inr, purpose, qr_pass_code, custom_requirements
         ) VALUES (
           $1, $2, $3, 1, $4, $5, $6, $7,
           $8, $9, $10, 'pending_approval', 'pending', 'unpaid',
@@ -262,6 +273,43 @@ export async function createInstitutionalRequest(
         for (const sid of seatIds) {
           await tx.query(`INSERT INTO booking_seats (booking_id, seat_id) VALUES ($1, $2)`, [bookingId, sid]);
         }
+      }
+
+      let foodSubtotalInr = 0;
+      if (params.foodOrder && params.foodOrder.items.length > 0) {
+        const order = await createFoodOrderInTx(tx, {
+          bookingId,
+          userId: params.userId,
+          servingTime: parseIstDateTime(occ.date, params.foodOrder.servingTime).toISOString(),
+          items: params.foodOrder.items,
+          notes: params.foodOrder.notes,
+        });
+        foodSubtotalInr = order.totalInr;
+      }
+
+      let servicesSubtotalInr = 0;
+      if (params.shamianaOrder && params.shamianaOrder.items.length > 0) {
+        const svcOrder = await createServiceOrderInTx(tx, {
+          bookingId,
+          userId: params.userId,
+          items: params.shamianaOrder.items,
+          notes: params.shamianaOrder.notes,
+        });
+        servicesSubtotalInr = svcOrder.totalInr;
+      }
+
+      if (foodSubtotalInr > 0 || servicesSubtotalInr > 0) {
+        const occTotal = estimatedPrice + foodSubtotalInr + servicesSubtotalInr;
+        seriesTotalInr += foodSubtotalInr + servicesSubtotalInr;
+        await tx.query(
+          `UPDATE bookings
+           SET food_subtotal_inr = $1,
+               services_subtotal_inr = $2,
+               total_price_inr = $3,
+               updated_at = NOW()
+           WHERE id = $4`,
+          [foodSubtotalInr, servicesSubtotalInr, occTotal, bookingId]
+        );
       }
 
       createdBookings.push(await getBookingById(tx, bookingId));
@@ -306,6 +354,7 @@ export async function approveBookingRequest(
     bookingId: string;
     adminUserId: string;
     quotedPriceInr?: number;
+    quoteReason?: string;
     depositRequiredInr?: number;
     adminNotes?: string;
     seatIds?: number[];
@@ -326,8 +375,12 @@ export async function approveBookingRequest(
       status: string;
       room_subtotal_inr: number;
       food_subtotal_inr: number;
+      services_subtotal_inr: number;
+      total_price_inr: number;
+      original_room_subtotal_inr: number | null;
     }>(
-      `SELECT id, booking_code, user_id, booking_type, is_full_room, seat_count, start_at, end_at, status, room_subtotal_inr, food_subtotal_inr
+      `SELECT id, booking_code, user_id, booking_type, is_full_room, seat_count, start_at, end_at, status,
+              room_subtotal_inr, food_subtotal_inr, services_subtotal_inr, total_price_inr, original_room_subtotal_inr
        FROM bookings WHERE id = $1`,
       [params.bookingId]
     );
@@ -359,8 +412,10 @@ export async function approveBookingRequest(
     }
 
     const newRoomPrice = params.quotedPriceInr ?? booking.room_subtotal_inr;
-    const newTotal = newRoomPrice + booking.food_subtotal_inr;
+    const newTotal = newRoomPrice + booking.food_subtotal_inr + (booking.services_subtotal_inr ?? 0);
     const deposit = params.depositRequiredInr ?? 0;
+    const cleanQuoteReason = params.quoteReason?.trim() || null;
+    const quoteChanged = newRoomPrice !== booking.room_subtotal_inr;
     // Give institutional / event bookings 24 hours (or configured) once approved to pay
     const holdExpiresAt = new Date(Date.now() + Math.max(settings.hold_expiry_minutes, 60 * 24) * 60 * 1000);
 
@@ -368,14 +423,32 @@ export async function approveBookingRequest(
       `UPDATE bookings
        SET status = 'awaiting_payment',
            approval_status = 'approved',
+           original_room_subtotal_inr = CASE
+             WHEN $7::boolean THEN COALESCE(original_room_subtotal_inr, room_subtotal_inr)
+             ELSE original_room_subtotal_inr
+           END,
+           original_total_price_inr = CASE
+             WHEN $7::boolean THEN COALESCE(original_total_price_inr, total_price_inr)
+             ELSE original_total_price_inr
+           END,
            room_subtotal_inr = $1,
            total_price_inr = $2,
            deposit_required_inr = $3,
            hold_expires_at = $4,
            admin_notes = COALESCE($5, admin_notes),
+           quote_reason = COALESCE($6, quote_reason),
            updated_at = NOW()
-       WHERE id = $6`,
-      [newRoomPrice, newTotal, deposit, holdExpiresAt.toISOString(), params.adminNotes ?? null, booking.id]
+       WHERE id = $8`,
+      [
+        newRoomPrice,
+        newTotal,
+        deposit,
+        holdExpiresAt.toISOString(),
+        params.adminNotes ?? null,
+        cleanQuoteReason,
+        quoteChanged,
+        booking.id,
+      ]
     );
 
     await writeAuditLog(tx, {
@@ -387,17 +460,20 @@ export async function approveBookingRequest(
       newState: {
         status: 'awaiting_payment',
         quotedPriceInr: newRoomPrice,
+        quoteReason: cleanQuoteReason,
         depositRequiredInr: deposit,
         assignedSeatsCount: assignedSeatIds.length,
       },
-      notes: params.adminNotes,
+      notes: cleanQuoteReason ?? params.adminNotes,
     });
 
     await createNotification(tx, {
       userId: booking.user_id,
       bookingId: booking.id,
       title: `Approved: ${booking.booking_code} — Complete Payment`,
-      message: `Your request has been approved at ₹${newTotal}. Complete payment to confirm your seats.`,
+      message: cleanQuoteReason
+        ? `Your request has been approved at ₹${newTotal} (Quote note: ${cleanQuoteReason}). Complete payment to confirm.`
+        : `Your request has been approved at ₹${newTotal}. Complete payment to confirm your seats.`,
     });
 
     return getBookingById(tx, booking.id);

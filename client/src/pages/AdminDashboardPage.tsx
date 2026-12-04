@@ -12,7 +12,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { apiFetch, formatIstDateTime, getNextWeekdayDateStr, istInputToIso } from '../lib/api';
+import { apiFetch, formatIstDateTime, formatIstTime, getNextWeekdayDateStr, istInputToIso } from '../lib/api';
 import { BookingDetail, FoodItem, PricingRule } from '../types';
 
 type AdminTab = 'overview' | 'approvals' | 'blackouts' | 'pricing' | 'food' | 'audit';
@@ -30,8 +30,12 @@ export function AdminDashboardPage() {
   const [reports, setReports] = useState<{ byCategory: Array<Record<string, unknown>>; topDishes: Array<Record<string, unknown>> } | null>(null);
   const [auditLogs, setAuditLogs] = useState<Array<{ id: string; actor_name: string | null; action: string; entity_type: string; created_at: string; notes: string | null }>>([]);
 
-  // Forms
+  // Forms & filters
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [quoteMap, setQuoteMap] = useState<Record<string, number>>({});
+  const [quoteReasonMap, setQuoteReasonMap] = useState<Record<string, string>>({});
+  const [approvalError, setApprovalError] = useState<Record<string, string | null>>({});
   const [blackoutForm, setBlackoutForm] = useState({
     title: 'StemUp Internal Townhall',
     reason: 'Internal team sync',
@@ -91,11 +95,25 @@ export function AdminDashboardPage() {
   }
 
   const handleApprove = async (b: BookingDetail) => {
+    const nextRoomQuote = quoteMap[b.id] ?? b.room_subtotal_inr;
+    const quoteChanged = nextRoomQuote !== b.room_subtotal_inr;
+    const reason = (quoteReasonMap[b.id] ?? '').trim();
+
+    if (quoteChanged && !reason) {
+      setApprovalError((p) => ({
+        ...p,
+        [b.id]: 'Please enter a reason for changing the quotation before approving.',
+      }));
+      return;
+    }
+
+    setApprovalError((p) => ({ ...p, [b.id]: null }));
     await apiFetch(`/admin/bookings/${b.id}/approve`, {
       method: 'POST',
       body: JSON.stringify({
-        quotedPriceInr: quoteMap[b.id] ?? b.total_price_inr,
-        adminNotes: 'Approved by StemUp Operations',
+        quotedPriceInr: nextRoomQuote,
+        quoteReason: reason || undefined,
+        adminNotes: reason || 'Approved by StemUp Operations',
       }),
     });
     await loadAll();
@@ -105,6 +123,14 @@ export function AdminDashboardPage() {
     await apiFetch(`/admin/bookings/${id}/reject`, {
       method: 'POST',
       body: JSON.stringify({ reason: 'Schedule conflict or capacity unavailable' }),
+    });
+    await loadAll();
+  };
+
+  const handleAdminCancel = async (id: string) => {
+    await apiFetch(`/admin/bookings/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Cancelled by StemUp Administrator' }),
     });
     await loadAll();
   };
@@ -199,7 +225,7 @@ export function AdminDashboardPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard label="Total Bookings" value={String(kpis.total_bookings ?? 0)} sub={`${kpis.confirmed_bookings ?? 0} confirmed`} />
             <KpiCard label="Current Seat Availability" value={`${kpis.currentAvailableSeats ?? 48} / 48`} sub={`${kpis.currentOccupiedSeats ?? 0} occupied right now`} />
-            <KpiCard label="Collected Revenue" value={`₹${kpis.total_revenue ?? 0}`} sub={`Includes ₹${kpis.food_revenue ?? 0} food`} />
+            <KpiCard label="Collected Revenue" value={`₹${kpis.total_revenue ?? 0}`} sub={`Includes ₹${kpis.food_revenue ?? 0} food · ₹${kpis.services_revenue ?? 0} services`} />
             <KpiCard label="Pending Approvals" value={String(kpis.pending_approvals ?? 0)} sub={`${kpis.activeFoodOrders ?? 0} active food orders`} />
           </div>
 
@@ -243,66 +269,292 @@ export function AdminDashboardPage() {
       )}
 
       {tab === 'approvals' && (
-        <div className="space-y-3">
-          {bookings.map((b) => (
-            <div key={b.id} className="rounded-2xl border border-white/10 bg-[#17191D] p-5 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-mono font-bold text-wood-300">{b.booking_code}</span>
-                  <span className="rounded bg-white/10 px-2 py-0.5 uppercase text-stone-200">{b.status}</span>
-                  <span className="rounded bg-sky-500/15 px-2 py-0.5 text-sky-300">{b.booking_type}</span>
-                </div>
-                <div className="font-display text-base font-bold text-stone-100">
-                  {(b as unknown as { event_name?: string }).event_name ?? b.purpose}
-                </div>
-                <div className="text-xs text-stone-400">
-                  {b.user_name} ({b.organization_name ?? b.user_phone}) · {formatIstDateTime(b.start_at)} · {b.seat_count} seats
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {b.status === 'pending_approval' && (
-                  <>
-                    <input
-                      type="number"
-                      className="w-28 rounded-lg border border-white/15 bg-[#111214] px-2.5 py-1.5 font-mono text-xs text-amber-300"
-                      value={quoteMap[b.id] ?? b.total_price_inr}
-                      onChange={(e) => setQuoteMap((p) => ({ ...p, [b.id]: Number(e.target.value) }))}
-                    />
-                    <button
-                      onClick={() => handleApprove(b)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-charcoal-950"
-                    >
-                      <Check className="h-3.5 w-3.5" /> Quote & Approve
-                    </button>
-                    <button
-                      onClick={() => handleReject(b.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-200"
-                    >
-                      <X className="h-3.5 w-3.5" /> Reject
-                    </button>
-                  </>
-                )}
-
-                {b.booking_type === 'weekend_event' && b.status === 'confirmed' && (
-                  <button
-                    onClick={() =>
-                      handleTogglePublish(
-                        b.id,
-                        !(b as unknown as { event_is_published?: boolean }).event_is_published
-                      )
-                    }
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200"
-                  >
-                    <Globe className="h-3.5 w-3.5" />
-                    {(b as unknown as { event_is_published?: boolean }).event_is_published
-                      ? 'Unpublish Event'
-                      : 'Publish to Events'}
-                  </button>
-                )}
-              </div>
+        <div className="space-y-4">
+          {/* Booking Type & Status Filters */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#17191D] p-3.5">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'all', label: `All (${bookings.length})` },
+                { id: 'individual_seat', label: `Single Seat (${bookings.filter((x) => x.booking_type === 'individual_seat').length})` },
+                { id: 'institutional_bulk', label: `Institutional Bulk (${bookings.filter((x) => x.booking_type === 'institutional_bulk').length})` },
+                { id: 'institutional_full_room', label: `Full Room (${bookings.filter((x) => x.booking_type === 'institutional_full_room').length})` },
+                { id: 'weekend_event', label: `Weekend Event (${bookings.filter((x) => x.booking_type === 'weekend_event').length})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setTypeFilter(f.id)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    typeFilter === f.id
+                      ? 'bg-amber-500 text-charcoal-950 font-semibold'
+                      : 'bg-white/5 text-stone-300 hover:bg-white/10'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
             </div>
-          ))}
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-xl border border-white/10 bg-[#111214] px-3 py-1.5 text-xs text-stone-200"
+            >
+              <option value="all">All Statuses</option>
+              <option value="pending_approval">Pending Approval</option>
+              <option value="awaiting_payment">Awaiting Payment</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          {bookings
+            .filter((b) => (typeFilter === 'all' || b.booking_type === typeFilter) && (statusFilter === 'all' || b.status === statusFilter))
+            .map((b) => {
+            const roomQuote = quoteMap[b.id] ?? b.room_subtotal_inr;
+            const quoteChanged = roomQuote !== b.room_subtotal_inr;
+            const addonsSubtotal = (b.food_subtotal_inr ?? 0) + (b.services_subtotal_inr ?? 0);
+            const liveTotal = roomQuote + addonsSubtotal;
+            const hasSavedQuoteChange =
+              b.original_total_price_inr != null && b.original_total_price_inr !== b.total_price_inr;
+            const customerNote =
+              b.custom_requirements ??
+              (b.approval_status === 'pending' ? b.admin_notes : null);
+
+            return (
+              <div key={b.id} className="rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-4">
+                {/* Header & Price Breakdown */}
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono font-bold text-wood-300">{b.booking_code}</span>
+                      <span className="rounded bg-white/10 px-2 py-0.5 uppercase text-stone-200">{b.status}</span>
+                      <span
+                        className={`rounded px-2 py-0.5 ${
+                          b.booking_type === 'individual_seat'
+                            ? 'bg-amber-500/15 text-amber-300'
+                            : 'bg-sky-500/15 text-sky-300'
+                        }`}
+                      >
+                        {b.booking_type === 'individual_seat' ? 'Single Seat' : b.booking_type}
+                      </span>
+                      {b.booking_type === 'individual_seat' && (
+                        <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+                          Instant · Food Add-Ons Only
+                        </span>
+                      )}
+                      <span className="rounded bg-white/5 px-2 py-0.5 text-stone-300">
+                        {b.is_full_room ? 'Full 48-Seat Room' : `${b.seat_count} seat(s)`}
+                        {b.booking_type === 'individual_seat' && b.seats && b.seats.length > 0
+                          ? ` (${b.seats.map((s) => s.seat_code).join(', ')})`
+                          : ''}
+                      </span>
+                      {b.duration_type && (
+                        <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-stone-400">
+                          {b.duration_type}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-display text-lg font-bold text-stone-100">
+                      {b.event_name ?? b.purpose}
+                    </div>
+                    <div className="text-xs text-stone-400">
+                      {b.user_name} ({b.organization_name ?? 'Individual'})
+                      {b.user_email ? ` · ${b.user_email}` : ''}
+                      {b.user_phone ? ` · ${b.user_phone}` : ''}
+                    </div>
+                    <div className="text-xs text-stone-300">
+                      {formatIstDateTime(b.start_at)} – {formatIstTime(b.end_at)} IST
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-[#111214] px-4 py-2.5 text-right text-xs space-y-0.5">
+                    <div className="text-stone-400">
+                      {b.booking_type === 'individual_seat' ? 'Seats' : 'Room'}:{' '}
+                      {b.original_room_subtotal_inr != null && b.original_room_subtotal_inr !== b.room_subtotal_inr && (
+                        <span className="font-mono text-stone-500 line-through mr-1">
+                          ₹{b.original_room_subtotal_inr}
+                        </span>
+                      )}
+                      <span className="font-mono text-stone-200">₹{b.room_subtotal_inr}</span>
+                      {(b.services_subtotal_inr ?? 0) > 0 && (
+                        <> · Shamiana: <span className="font-mono text-amber-300">₹{b.services_subtotal_inr}</span></>
+                      )}
+                      {b.food_subtotal_inr > 0 && (
+                        <> · Food: <span className="font-mono text-emerald-300">₹{b.food_subtotal_inr}</span></>
+                      )}
+                    </div>
+                    <div className="flex items-baseline justify-end gap-2">
+                      {hasSavedQuoteChange && (
+                        <span className="font-mono text-sm text-stone-500 line-through">
+                          ₹{b.original_total_price_inr}
+                        </span>
+                      )}
+                      <span className="font-display text-xl font-bold text-amber-300">Total: ₹{b.total_price_inr}</span>
+                    </div>
+                    <div className="text-[10px] uppercase text-stone-400">Payment: {b.payment_status}</div>
+                  </div>
+                </div>
+
+                {/* Customer Notes, Event Requirements & Add-Ons */}
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(customerNote || b.event_description || b.seating_requirements || b.technical_requirements || b.food_requirements || b.quote_reason) && (
+                    <div className="rounded-xl border border-white/10 bg-[#111214] p-3.5 text-xs space-y-1.5">
+                      <div className="font-semibold text-stone-200">Additional Notes &amp; Requirements</div>
+                      {customerNote && (
+                        <p className="text-stone-300"><strong className="text-stone-400">Customer Note:</strong> {customerNote}</p>
+                      )}
+                      {b.event_description && (
+                        <p className="text-stone-300"><strong className="text-stone-400">Event Description:</strong> {b.event_description}</p>
+                      )}
+                      {b.seating_requirements && (
+                        <p className="text-stone-300"><strong className="text-stone-400">Seating:</strong> {b.seating_requirements}</p>
+                      )}
+                      {b.technical_requirements && (
+                        <p className="text-stone-300"><strong className="text-stone-400">Technical:</strong> {b.technical_requirements}</p>
+                      )}
+                      {b.food_requirements && (
+                        <p className="text-stone-300"><strong className="text-stone-400">Food Req:</strong> {b.food_requirements}</p>
+                      )}
+                      {b.quote_reason && (
+                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-amber-200">
+                          {hasSavedQuoteChange && (
+                            <div className="mb-0.5 font-mono text-[11px]">
+                              Quote updated: <span className="line-through text-stone-400">₹{b.original_total_price_inr}</span>{' '}
+                              → <strong className="text-amber-300">₹{b.total_price_inr}</strong>
+                            </div>
+                          )}
+                          <div><strong>Reason:</strong> {b.quote_reason}</div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {((b.serviceOrders && b.serviceOrders.length > 0) || (b.foodOrders && b.foodOrders.length > 0)) && (
+                    <div className="rounded-xl border border-white/10 bg-[#111214] p-3.5 text-xs space-y-2">
+                      <div className="font-semibold text-stone-200">Selected Add-Ons (Services &amp; Food)</div>
+                      {b.serviceOrders?.map((so) => (
+                        <div key={so.id} className="space-y-0.5 text-stone-300">
+                          <div className="text-amber-300 font-medium">Shamiana Store (₹{so.total_inr})</div>
+                          {so.items?.map((it, idx) => (
+                            <div key={idx} className="flex justify-between gap-2 pl-2 text-[11px]">
+                              <span>{it.quantity}× {it.name} ({it.unitLabel})</span>
+                              <span className="font-mono">₹{it.lineTotalInr}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                      {b.foodOrders?.map((fo) => (
+                        <div key={fo.id} className="space-y-0.5 text-stone-300">
+                          <div className="text-emerald-300 font-medium">
+                            Karnataka Food · Serve {formatIstTime(fo.serving_time)} (₹{fo.total_inr})
+                          </div>
+                          {fo.items?.map((it, idx) => (
+                            <div key={idx} className="flex justify-between gap-2 pl-2 text-[11px]">
+                              <span>{it.quantity}× {it.name}</span>
+                              <span className="font-mono">₹{it.lineTotalInr}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Approval & Quote Adjustment Controls */}
+                {b.status === 'pending_approval' && (
+                  <div className="rounded-xl border border-white/10 bg-[#111214] p-3.5 space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-12 items-end">
+                      <div className="sm:col-span-3">
+                        <label className="block text-[11px] font-medium text-stone-400">
+                          Room Quote (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          className="mt-1 w-full rounded-lg border border-white/15 bg-[#17191D] px-2.5 py-2 font-mono text-xs text-amber-300"
+                          value={roomQuote}
+                          onChange={(e) => {
+                            setQuoteMap((p) => ({ ...p, [b.id]: Number(e.target.value) }));
+                            setApprovalError((p) => ({ ...p, [b.id]: null }));
+                          }}
+                        />
+                      </div>
+
+                      <div className="sm:col-span-5">
+                        <label className="block text-[11px] font-medium text-stone-400">
+                          Reason for Quote Change / Approval Note{' '}
+                          {quoteChanged && <span className="text-amber-300">(Required)</span>}
+                        </label>
+                        <input
+                          type="text"
+                          placeholder={
+                            quoteChanged
+                              ? 'Explain why the quotation was updated...'
+                              : 'Optional note (required if changing quote)'
+                          }
+                          value={quoteReasonMap[b.id] ?? ''}
+                          onChange={(e) => {
+                            setQuoteReasonMap((p) => ({ ...p, [b.id]: e.target.value }));
+                            setApprovalError((p) => ({ ...p, [b.id]: null }));
+                          }}
+                          className="mt-1 w-full rounded-lg border border-white/15 bg-[#17191D] px-3 py-2 text-xs text-stone-100 placeholder:text-stone-500"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-4 flex flex-wrap items-center justify-end gap-2">
+                        <span className="text-[11px] text-stone-400 mr-1">
+                          {quoteChanged && (
+                            <span className="font-mono text-stone-500 line-through mr-1.5">
+                              ₹{b.total_price_inr}
+                            </span>
+                          )}
+                          <strong className="font-mono text-amber-300">₹{liveTotal}</strong>
+                        </span>
+                        <button
+                          onClick={() => handleApprove(b)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-charcoal-950 hover:bg-emerald-400"
+                        >
+                          <Check className="h-3.5 w-3.5" /> Quote &amp; Approve
+                        </button>
+                        <button
+                          onClick={() => handleReject(b.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200 hover:bg-rose-500/20"
+                        >
+                          <X className="h-3.5 w-3.5" /> Reject
+                        </button>
+                      </div>
+                    </div>
+
+                    {approvalError[b.id] && (
+                      <div className="text-xs text-rose-300">{approvalError[b.id]}</div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap justify-end gap-2">
+                  {b.booking_type === 'weekend_event' && b.status === 'confirmed' && (
+                    <button
+                      onClick={() =>
+                        handleTogglePublish(b.id, !b.event_is_published)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200"
+                    >
+                      <Globe className="h-3.5 w-3.5" />
+                      {b.event_is_published ? 'Unpublish Event' : 'Publish to Events'}
+                    </button>
+                  )}
+                  {['confirmed', 'awaiting_payment'].includes(b.status) && (
+                    <button
+                      onClick={() => handleAdminCancel(b.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/20"
+                    >
+                      <X className="h-3.5 w-3.5" /> Cancel &amp; Release Seat(s)
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, CalendarCheck, CheckCircle2, AlertTriangle, Users, Repeat } from 'lucide-react';
+import { Building2, CalendarCheck, CheckCircle2, AlertTriangle, Users, Repeat, Sparkles, UtensilsCrossed, Package, Clock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, getNextWeekdayDateStr } from '../lib/api';
+import { FoodItem, ServiceItem } from '../types';
 
 const WEEKDAYS = [
   { dow: 1, label: 'Mon' },
@@ -41,11 +42,35 @@ export function BookRoomPage() {
   const [notes, setNotes] = useState('Need front presentation screen + wired Ethernet for instructor.');
   const [skipConflicts, setSkipConflicts] = useState(false);
 
+  // Additional Add-Ons (Shamiana Store + Karnataka Food)
+  const [addonTab, setAddonTab] = useState<'shamiana' | 'food'>('shamiana');
+  const [shamianaItems, setShamianaItems] = useState<ServiceItem[]>([]);
+  const [foodMenu, setFoodMenu] = useState<FoodItem[]>([]);
+  const [shamianaQty, setShamianaQty] = useState<Record<string, number>>({});
+  const [foodQty, setFoodQty] = useState<Record<string, number>>({});
+  const [servingTime, setServingTime] = useState('12:30');
+
   const [report, setReport] = useState<ConflictReport | null>(null);
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ shamianaItems: ServiceItem[]; foodItems: FoodItem[] }>('/services/catalog')
+      .then((res) => {
+        setShamianaItems(res.shamianaItems);
+        setFoodMenu(res.foodItems);
+      })
+      .catch(console.error);
+  }, []);
+
+  const shamianaTotalInr = shamianaItems.reduce(
+    (acc, item) => acc + (shamianaQty[item.id] ?? 0) * item.price_inr,
+    0
+  );
+  const foodTotalInr = foodMenu.reduce((acc, item) => acc + (foodQty[item.id] ?? 0) * item.price_inr, 0);
+  const addonsTotalInr = shamianaTotalInr + foodTotalInr;
 
   const toggleDay = (dow: number) => {
     setDaysOfWeek((prev) => (prev.includes(dow) ? prev.filter((d) => d !== dow) : [...prev, dow].sort()));
@@ -89,6 +114,13 @@ export function BookRoomPage() {
       const effectiveDays =
         startDate === endDate ? [new Date(`${startDate}T10:00:00+05:30`).getDay()] : daysOfWeek;
 
+      const selectedShamiana = Object.entries(shamianaQty)
+        .filter(([, q]) => q > 0)
+        .map(([serviceItemId, quantity]) => ({ serviceItemId, quantity }));
+      const selectedFood = Object.entries(foodQty)
+        .filter(([, q]) => q > 0)
+        .map(([foodItemId, quantity]) => ({ foodItemId, quantity }));
+
       const res = await apiFetch<{ occurrencesCount: number; estimatedTotalInr: number }>('/institutional/requests', {
         method: 'POST',
         body: JSON.stringify({
@@ -103,11 +135,15 @@ export function BookRoomPage() {
           isFullRoom,
           notes,
           skipConflictingDates: skipConflicts,
+          ...(selectedShamiana.length > 0 ? { shamianaOrder: { items: selectedShamiana, notes } } : {}),
+          ...(selectedFood.length > 0 ? { foodOrder: { servingTime, items: selectedFood, notes } } : {}),
         }),
       });
       setSuccessMsg(
         `Submitted ${res.occurrencesCount} session(s) for Admin review & quotation (Estimated ₹${res.estimatedTotalInr}). Check My Bookings for approval status.`
       );
+      setShamianaQty({});
+      setFoodQty({});
       setReport(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submission failed');
@@ -278,6 +314,159 @@ export function BookRoomPage() {
                 className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
               />
             </div>
+          </div>
+
+          {/* Additional Add-Ons Tab (Shamiana Store + Karnataka Food) */}
+          <div className="rounded-2xl border border-white/10 bg-[#111214] p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Package className="h-4 w-4 text-amber-400" />
+                <div>
+                  <div className="text-sm font-semibold text-stone-100">Additional Add-Ons (Optional)</div>
+                  <div className="text-[11px] text-stone-400">
+                    Add Shamiana store items (podium chairs, flowers, lighting) &amp; homemade food from Services
+                  </div>
+                </div>
+              </div>
+              {addonsTotalInr > 0 && (
+                <span className="rounded-full bg-amber-500/20 px-3 py-1 font-mono text-xs font-bold text-amber-300">
+                  Add-Ons: ₹{addonsTotalInr}/session
+                </span>
+              )}
+            </div>
+
+            <div className="inline-flex rounded-xl border border-white/10 bg-[#17191D] p-1">
+              <button
+                type="button"
+                onClick={() => setAddonTab('shamiana')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  addonTab === 'shamiana'
+                    ? 'bg-amber-500 text-charcoal-950'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Shamiana Store ({shamianaItems.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAddonTab('food')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  addonTab === 'food'
+                    ? 'bg-emerald-500 text-charcoal-950'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                <UtensilsCrossed className="h-3.5 w-3.5" />
+                Karnataka Food ({foodMenu.length})
+              </button>
+            </div>
+
+            <div className="grid max-h-72 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+              {addonTab === 'shamiana'
+                ? shamianaItems.map((item) => {
+                    const qty = shamianaQty[item.id] ?? 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
+                          qty > 0
+                            ? 'border-amber-500/50 bg-amber-500/10'
+                            : 'border-white/10 bg-[#17191D]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold text-stone-100">{item.name}</div>
+                          <div className="text-[11px] text-amber-300 font-mono">
+                            ₹{item.price_inr} <span className="text-stone-400">({item.unit_label})</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShamianaQty((p) => ({ ...p, [item.id]: Math.max(0, (p[item.id] ?? 0) - 1) }))
+                            }
+                            className="h-7 w-7 rounded-lg border border-white/15 bg-white/5 text-xs hover:bg-white/10"
+                          >
+                            -
+                          </button>
+                          <span className="w-5 text-center font-mono text-xs">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShamianaQty((p) => ({
+                                ...p,
+                                [item.id]: Math.min(item.max_quantity, (p[item.id] ?? 0) + 1),
+                              }))
+                            }
+                            className="h-7 w-7 rounded-lg border border-white/15 bg-white/5 text-xs hover:bg-white/10"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                : foodMenu.map((item) => {
+                    const qty = foodQty[item.id] ?? 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
+                          qty > 0
+                            ? 'border-emerald-500/50 bg-emerald-500/10'
+                            : 'border-white/10 bg-[#17191D]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold text-stone-100">{item.name}</div>
+                          <div className="text-[11px] text-emerald-300 font-mono">
+                            ₹{item.price_inr} <span className="text-stone-400">({item.daily_remaining} left)</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFoodQty((p) => ({ ...p, [item.id]: Math.max(0, (p[item.id] ?? 0) - 1) }))
+                            }
+                            className="h-7 w-7 rounded-lg border border-white/15 bg-white/5 text-xs hover:bg-white/10"
+                          >
+                            -
+                          </button>
+                          <span className="w-5 text-center font-mono text-xs">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFoodQty((p) => ({
+                                ...p,
+                                [item.id]: Math.min(item.daily_remaining, (p[item.id] ?? 0) + 1),
+                              }))
+                            }
+                            className="h-7 w-7 rounded-lg border border-white/15 bg-white/5 text-xs hover:bg-white/10"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+            </div>
+
+            {foodTotalInr > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs">
+                <label className="flex items-center gap-1.5 text-stone-300">
+                  <Clock className="h-3.5 w-3.5 text-emerald-400" /> Preferred Food Serving Time (IST):
+                </label>
+                <input
+                  type="time"
+                  value={servingTime}
+                  onChange={(e) => setServingTime(e.target.value)}
+                  className="rounded-lg border border-white/10 bg-[#17191D] px-2.5 py-1 text-xs text-stone-100"
+                />
+              </div>
+            )}
           </div>
 
           <div>

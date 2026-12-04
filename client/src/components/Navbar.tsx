@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Calendar, Compass, CreditCard, Home, Menu, ShieldCheck, User as UserIcon, UtensilsCrossed, Users, X, Sparkles } from 'lucide-react';
+import { Calendar, Compass, CreditCard, Eye, Home, Menu, Package, ShieldCheck, User as UserIcon, Users, X, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
@@ -8,7 +8,8 @@ const NAV_ITEMS = [
   { to: '/book-seat', label: 'Book a Seat', icon: Calendar },
   { to: '/book-room', label: 'Book the Room', icon: Users },
   { to: '/events', label: 'Events', icon: Sparkles },
-  { to: '/food', label: 'Food', icon: UtensilsCrossed },
+  { to: '/services', label: 'Services', icon: Package },
+  { to: '/virtual-tour', label: 'Virtual Tour', icon: Eye },
   { to: '/my-bookings', label: 'My Bookings', icon: CreditCard },
   { to: '/profile', label: 'Profile', icon: UserIcon },
 ];

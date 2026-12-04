@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, QrCode, Receipt, UtensilsCrossed, XCircle } from 'lucide-react';
+import { CreditCard, Package, QrCode, Receipt, UtensilsCrossed, XCircle } from 'lucide-react';
 import { PaymentModal } from '../components/PaymentModal';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, formatIstDateTime, formatIstTime } from '../lib/api';
@@ -74,19 +74,27 @@ export function MyBookingsPage() {
           <h1 className="font-display text-3xl font-bold text-stone-100">My Bookings & Passes</h1>
           <p className="text-sm text-stone-400">Signed in as {user.fullName} ({user.role})</p>
         </div>
-        <Link
-          to="/book-seat"
-          className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-charcoal-950 hover:bg-amber-400"
-        >
-          + New Seat Booking
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/book-seat"
+            className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-charcoal-950 hover:bg-amber-400"
+          >
+            + Book a Seat
+          </Link>
+          <Link
+            to="/book-room"
+            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-stone-200 hover:bg-white/10"
+          >
+            + Book the Room
+          </Link>
+        </div>
       </div>
 
       {loading ? (
         <div className="text-sm text-stone-400">Loading reservations...</div>
       ) : bookings.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-[#17191D] p-10 text-center text-sm text-stone-400">
-          No bookings yet. Reserve a seat or request the room!
+          No bookings yet. Reserve a weekday seat or request the room!
         </div>
       ) : (
         <div className="space-y-4">
@@ -121,7 +129,14 @@ export function MyBookingsPage() {
                   </div>
 
                   <div className="text-right">
-                    <div className="font-display text-2xl font-bold text-amber-300">₹{b.total_price_inr}</div>
+                    <div className="flex items-baseline justify-end gap-2">
+                      {b.original_total_price_inr != null && b.original_total_price_inr !== b.total_price_inr && (
+                        <span className="font-mono text-sm text-stone-500 line-through">
+                          ₹{b.original_total_price_inr}
+                        </span>
+                      )}
+                      <span className="font-display text-2xl font-bold text-amber-300">₹{b.total_price_inr}</span>
+                    </div>
                     <div className="text-[11px] text-stone-400 uppercase">Payment: {b.payment_status}</div>
                   </div>
                 </div>
@@ -139,6 +154,40 @@ export function MyBookingsPage() {
                         <span className="font-mono text-amber-300">₹{fo.total_inr} · {fo.status}</span>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {b.serviceOrders && b.serviceOrders.length > 0 && (
+                  <div className="rounded-xl border border-white/5 bg-[#121417] p-3 text-xs text-stone-300">
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-300 mb-1">
+                      <Package className="h-3.5 w-3.5" /> Shamiana &amp; Event Store Add-Ons
+                    </div>
+                    {b.serviceOrders.map((so) => (
+                      <div key={so.id} className="flex flex-wrap justify-between gap-2 text-stone-300">
+                        <span>
+                          {so.items?.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                        </span>
+                        <span className="font-mono text-amber-300">₹{so.total_inr} · {so.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {(b.custom_requirements || b.quote_reason) && (
+                  <div className="rounded-xl border border-white/5 bg-[#121417] p-3 text-xs text-stone-300 space-y-1">
+                    {b.custom_requirements && (
+                      <div><strong className="text-stone-400">Your Requirements:</strong> {b.custom_requirements}</div>
+                    )}
+                    {b.quote_reason && (
+                      <div className="text-amber-300">
+                        {b.original_total_price_inr != null && b.original_total_price_inr !== b.total_price_inr && (
+                          <span className="mr-2 font-mono">
+                            Quote: <span className="line-through text-stone-500">₹{b.original_total_price_inr}</span> → ₹{b.total_price_inr} ·
+                          </span>
+                        )}
+                        <strong>Admin Quote Note:</strong> {b.quote_reason}
+                      </div>
+                    )}
                   </div>
                 )}
 

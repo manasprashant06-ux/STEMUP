@@ -6,8 +6,10 @@ import {
   CheckCircle2,
   Clock,
   Cpu,
+  Eye,
   MapPin,
   Monitor,
+  Package,
   PlugZap,
   ShieldCheck,
   Sparkles,
@@ -17,7 +19,7 @@ import {
   Wind,
 } from 'lucide-react';
 import { apiFetch, formatIstDateTime, getNextWeekdayDateStr, istInputToIso } from '../lib/api';
-import { AvailabilityResponse, FoodItem, PricingRule, PublishedEvent, RoomInfo } from '../types';
+import { AvailabilityResponse, FoodItem, PricingRule, PublishedEvent, RoomInfo, ServiceItem } from '../types';
 
 export function HomePage() {
   const [room, setRoom] = useState<RoomInfo | null>(null);
@@ -25,6 +27,7 @@ export function HomePage() {
   const [availability, setAvailability] = useState<AvailabilityResponse | null>(null);
   const [events, setEvents] = useState<PublishedEvent[]>([]);
   const [food, setFood] = useState<FoodItem[]>([]);
+  const [shamiana, setShamiana] = useState<ServiceItem[]>([]);
 
   useEffect(() => {
     const nextWeekday = getNextWeekdayDateStr();
@@ -34,14 +37,15 @@ export function HomePage() {
         `/room/availability?startAt=${encodeURIComponent(istInputToIso(nextWeekday, '10:00'))}&endAt=${encodeURIComponent(istInputToIso(nextWeekday, '13:00'))}`
       ),
       apiFetch<{ events: PublishedEvent[] }>('/events'),
-      apiFetch<{ items: FoodItem[] }>('/food/menu'),
+      apiFetch<{ shamianaItems: ServiceItem[]; foodItems: FoodItem[] }>('/services/catalog'),
     ])
-      .then(([roomRes, availRes, evRes, foodRes]) => {
+      .then(([roomRes, availRes, evRes, svcRes]) => {
         setRoom(roomRes.room);
         setPricing(roomRes.pricingRules);
         setAvailability(availRes);
         setEvents(evRes.events);
-        setFood(foodRes.items.slice(0, 4));
+        setFood(svcRes.foodItems.slice(0, 2));
+        setShamiana(svcRes.shamianaItems.slice(0, 2));
       })
       .catch(console.error);
   }, []);
@@ -63,7 +67,7 @@ export function HomePage() {
             </h1>
 
             <p className="text-base text-stone-300 sm:text-lg leading-relaxed max-w-xl">
-              Reserve an individual study seat with wired Ethernet & power on weekdays, book bulk seats or the full 48-seat room for classes, or host weekend tech events — with optional freshly prepared Karnataka homemade meals.
+              Reserve an individual study seat on weekdays (with optional Karnataka homemade meals), book bulk seats or the full 48-seat room with Shamiana add-ons, or host weekend tech events.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
@@ -80,7 +84,14 @@ export function HomePage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#1B1E24] px-5 py-3.5 text-sm font-semibold text-stone-100 hover:border-wood-400/60 transition"
               >
                 <Users className="h-4 w-4 text-wood-400" />
-                Reserve Room / Recurring
+                Book the Room
+              </Link>
+              <Link
+                to="/virtual-tour"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#1B1E24] px-4 py-3.5 text-sm font-semibold text-stone-200 hover:border-amber-400/50 transition"
+              >
+                <Eye className="h-4 w-4 text-amber-400" />
+                Virtual Tour
               </Link>
             </div>
 
@@ -172,7 +183,7 @@ export function HomePage() {
               </div>
               <h3 className="mt-4 font-display text-xl font-bold text-stone-100">Weekday Individual Seats</h3>
               <p className="mt-2 text-sm text-stone-400">
-                Mon–Fri · Pick your exact seat out of 48 for 1h, 2h, 3h, Half-day, or Full-day focus sessions.
+                Mon–Fri · Pick your exact seat out of 48 for 1h, 2h, 3h, Half-day, or Full-day sessions (Food add-ons only).
               </p>
               <div className="mt-4 space-y-2 border-t border-white/5 pt-4 text-xs text-stone-300">
                 {pricing
@@ -198,9 +209,9 @@ export function HomePage() {
               <div className="inline-flex rounded-xl bg-sky-500/15 p-2.5 text-sky-300">
                 <Users className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-stone-100">Institutional & Recurring</h3>
+              <h3 className="mt-4 font-display text-xl font-bold text-stone-100">Room &amp; Bulk Reservations</h3>
               <p className="mt-2 text-sm text-stone-400">
-                For tutors, coaching centres & colleges. Reserve 10–48 seats for single cohorts or recurring weekly schedules (e.g., Mon/Wed/Fri 9–12).
+                For tutors, coaching centres &amp; teams. Reserve bulk seats or the full 48-seat room with Shamiana &amp; food add-ons.
               </p>
               <div className="mt-4 space-y-2 border-t border-white/5 pt-4 text-xs text-stone-300">
                 {pricing
@@ -213,7 +224,7 @@ export function HomePage() {
                   ))}
                 <div className="flex items-center gap-1.5 text-stone-400 pt-1">
                   <CheckCircle2 className="h-3.5 w-3.5 text-sky-400" />
-                  Custom institutional quotations via Admin review
+                  Includes Shamiana &amp; food add-ons in one request
                 </div>
               </div>
             </div>
@@ -221,7 +232,7 @@ export function HomePage() {
               to="/book-room"
               className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-sky-400/30 bg-sky-500/15 px-4 py-2.5 text-sm font-semibold text-sky-200 hover:bg-sky-500/25 transition"
             >
-              Request Bulk / Recurring <ArrowRight className="h-4 w-4" />
+              Book the Room <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
@@ -230,7 +241,7 @@ export function HomePage() {
               <div className="inline-flex rounded-xl bg-wood-500/15 p-2.5 text-wood-300">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-stone-100">Weekend Events & Talks</h3>
+              <h3 className="mt-4 font-display text-xl font-bold text-stone-100">Weekend Events &amp; Talks</h3>
               <p className="mt-2 text-sm text-stone-400">
                 Sat–Sun exclusive 48-seat buyouts for workshops, tech talks, startup meetups, and career seminars.
               </p>
@@ -245,7 +256,7 @@ export function HomePage() {
                   ))}
                 <div className="flex items-center gap-1.5 text-stone-400 pt-1">
                   <CheckCircle2 className="h-3.5 w-3.5 text-wood-400" />
-                  Optional public event listing & attendee passes
+                  Optional public event listing &amp; attendee passes
                 </div>
               </div>
             </div>
@@ -253,7 +264,7 @@ export function HomePage() {
               to="/events"
               className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-wood-400/30 bg-wood-500/15 px-4 py-2.5 text-sm font-semibold text-wood-200 hover:bg-wood-500/25 transition"
             >
-              Explore & Host Events <ArrowRight className="h-4 w-4" />
+              Explore &amp; Host Events <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
@@ -334,22 +345,32 @@ export function HomePage() {
         <div className="rounded-2xl border border-white/10 bg-[#17191D] p-6">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-widest text-emerald-400">Optional Add-On</span>
-              <h2 className="font-display text-2xl font-bold text-stone-100">Karnataka Homemade Food</h2>
+              <span className="text-xs font-semibold uppercase tracking-widest text-emerald-400">Optional Add-Ons</span>
+              <h2 className="font-display text-2xl font-bold text-stone-100">Shamiana Store &amp; Homemade Food</h2>
             </div>
-            <Link to="/food" className="text-xs font-semibold text-emerald-300 hover:underline">
-              Full Menu →
+            <Link to="/services" className="text-xs font-semibold text-emerald-300 hover:underline">
+              Explore Services →
             </Link>
           </div>
           <p className="mt-1 text-xs text-stone-400">
-            Freshly prepared, homely Karnataka meals — pre-order alongside your seat or room booking.
+            Add extra podium chairs, flowers, lighting, or freshly prepared Karnataka meals alongside your room booking.
           </p>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {shamiana.map((item) => (
+              <div key={item.id} className="rounded-xl border border-white/10 bg-[#121417] p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <Package className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+                  <span className="font-mono text-xs font-bold text-amber-300">₹{item.price_inr}</span>
+                </div>
+                <h3 className="mt-2 font-display text-sm font-semibold text-stone-100">{item.name}</h3>
+                <p className="mt-1 text-[11px] text-stone-400 line-clamp-2">{item.description}</p>
+              </div>
+            ))}
             {food.map((item) => (
               <div key={item.id} className="rounded-xl border border-white/10 bg-[#121417] p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <UtensilsCrossed className="h-4 w-4 text-wood-400 shrink-0 mt-0.5" />
+                  <UtensilsCrossed className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span className="font-mono text-xs font-bold text-amber-300">₹{item.price_inr}</span>
                 </div>
                 <h3 className="mt-2 font-display text-sm font-semibold text-stone-100">{item.name}</h3>

@@ -30,6 +30,7 @@ export function createAdminRouter(db: DbAdapter) {
         today_bookings: number;
         total_revenue: number;
         food_revenue: number;
+        services_revenue: number;
       }>(
         `SELECT
            COUNT(*)::int AS total_bookings,
@@ -37,7 +38,8 @@ export function createAdminRouter(db: DbAdapter) {
            COUNT(*) FILTER (WHERE status IN ('pending_approval', 'requested'))::int AS pending_approvals,
            COUNT(*) FILTER (WHERE start_at >= $1 AND start_at <= $2 AND status IN ('confirmed', 'awaiting_payment'))::int AS today_bookings,
            COALESCE(SUM(total_price_inr) FILTER (WHERE payment_status IN ('paid', 'deposit_paid')), 0)::int AS total_revenue,
-           COALESCE(SUM(food_subtotal_inr) FILTER (WHERE payment_status IN ('paid', 'deposit_paid')), 0)::int AS food_revenue
+           COALESCE(SUM(food_subtotal_inr) FILTER (WHERE payment_status IN ('paid', 'deposit_paid')), 0)::int AS food_revenue,
+           COALESCE(SUM(services_subtotal_inr) FILTER (WHERE payment_status IN ('paid', 'deposit_paid')), 0)::int AS services_revenue
          FROM bookings`,
         [todayStart.toISOString(), todayEnd.toISOString()]
       );
@@ -76,8 +78,9 @@ export function createAdminRouter(db: DbAdapter) {
 
       const rows = await db.query<Record<string, unknown>>(
         `SELECT b.*, u.full_name AS user_name, u.phone AS user_phone, u.email AS user_email, u.organization_name,
-                ed.event_name, ed.category AS event_category, ed.is_published AS event_is_published,
-                ed.organizer_name, ed.expected_audience, ed.technical_requirements, ed.food_requirements
+                ed.event_name, ed.category AS event_category, ed.description AS event_description,
+                ed.is_published AS event_is_published, ed.organizer_name, ed.organizer_phone, ed.organizer_email,
+                ed.expected_audience, ed.seating_requirements, ed.technical_requirements, ed.food_requirements
          FROM bookings b
          JOIN users u ON u.id = b.user_id
          LEFT JOIN event_details ed ON ed.booking_id = b.id
@@ -87,7 +90,83 @@ export function createAdminRouter(db: DbAdapter) {
          LIMIT 200`,
         [statusFilter, typeFilter]
       );
-      res.json({ bookings: rows.rows });
+
+      const bookingIds = rows.rows.map((r) => String(r.id));
+      const foodByBooking = new Map<string, Array<Record<string, unknown>>>();
+      const serviceByBooking = new Map<string, Array<Record<string, unknown>>>();
+      const seatsByBooking = new Map<string, Array<Record<string, unknown>>>();
+
+      if (bookingIds.length > 0) {
+        const seatsRes = await db.query<Record<string, unknown>>(
+          `SELECT bs.booking_id, s.id, s.seat_code, s.row_label, s.col_number, s.zone
+           FROM booking_seats bs
+           JOIN seats s ON s.id = bs.seat_id
+           WHERE bs.booking_id = ANY($1::uuid[])
+           ORDER BY s.id ASC`,
+          [bookingIds]
+        );
+        for (const st of seatsRes.rows) {
+          const bid = String(st.booking_id);
+          seatsByBooking.set(bid, [...(seatsByBooking.get(bid) ?? []), st]);
+        }
+
+        const foodRes = await db.query<Record<string, unknown>>(
+          `SELECT fo.*, json_agg(
+             json_build_object(
+               'foodItemId', foi.food_item_id,
+               'name', fi.name,
+               'quantity', foi.quantity,
+               'unitPriceInr', foi.unit_price_inr,
+               'lineTotalInr', foi.line_total_inr
+             )
+           ) AS items
+           FROM food_orders fo
+           JOIN food_order_items foi ON foi.food_order_id = fo.id
+           JOIN food_items fi ON fi.id = foi.food_item_id
+           WHERE fo.booking_id = ANY($1::uuid[])
+           GROUP BY fo.id
+           ORDER BY fo.created_at ASC`,
+          [bookingIds]
+        );
+        for (const fo of foodRes.rows) {
+          const bid = String(fo.booking_id);
+          foodByBooking.set(bid, [...(foodByBooking.get(bid) ?? []), fo]);
+        }
+
+        const svcRes = await db.query<Record<string, unknown>>(
+          `SELECT so.*, json_agg(
+             json_build_object(
+               'serviceItemId', soi.service_item_id,
+               'name', si.name,
+               'category', si.category,
+               'unitLabel', si.unit_label,
+               'quantity', soi.quantity,
+               'unitPriceInr', soi.unit_price_inr,
+               'lineTotalInr', soi.line_total_inr
+             )
+           ) AS items
+           FROM service_orders so
+           JOIN service_order_items soi ON soi.service_order_id = so.id
+           JOIN service_items si ON si.id = soi.service_item_id
+           WHERE so.booking_id = ANY($1::uuid[])
+           GROUP BY so.id
+           ORDER BY so.created_at ASC`,
+          [bookingIds]
+        );
+        for (const so of svcRes.rows) {
+          const bid = String(so.booking_id);
+          serviceByBooking.set(bid, [...(serviceByBooking.get(bid) ?? []), so]);
+        }
+      }
+
+      const enriched = rows.rows.map((r) => ({
+        ...r,
+        seats: seatsByBooking.get(String(r.id)) ?? [],
+        foodOrders: foodByBooking.get(String(r.id)) ?? [],
+        serviceOrders: serviceByBooking.get(String(r.id)) ?? [],
+      }));
+
+      res.json({ bookings: enriched });
     } catch (err) {
       next(err);
     }
@@ -98,6 +177,7 @@ export function createAdminRouter(db: DbAdapter) {
       const body = z
         .object({
           quotedPriceInr: z.number().int().min(0).optional(),
+          quoteReason: z.string().max(500).optional(),
           depositRequiredInr: z.number().int().min(0).optional(),
           adminNotes: z.string().max(500).optional(),
           seatIds: z.array(z.number().int().min(1).max(48)).optional(),

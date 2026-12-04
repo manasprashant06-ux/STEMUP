@@ -29,6 +29,7 @@ export async function seedDatabase(
   } else {
     await refreshLegacyRoomPhotos(db);
   }
+  await seedShamianaServicesIfEmpty(db);
   await bootstrapAdminFromEnv(db);
 
   if (!withDemoData) return;
@@ -237,6 +238,102 @@ async function seedCoreData(db: DbAdapter): Promise<void> {
     );
   }
 
+}
+
+async function seedShamianaServicesIfEmpty(db: DbAdapter): Promise<void> {
+  const existing = await db.query<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM service_items`);
+  if ((existing.rows[0]?.cnt ?? 0) > 0) return;
+
+  const shamianaItems = [
+    {
+      name: 'Extra Guest Chair for Podium',
+      category: 'seating',
+      description: 'Cushioned VIP guest chair placed beside the front speaker podium for panelists or dignitaries.',
+      price: 150,
+      unit: 'per chair',
+      maxQty: 12,
+    },
+    {
+      name: 'Podium & Stage Flower Decoration',
+      category: 'decor',
+      description: 'Fresh floral arrangement along the speaker podium, front table, and dais.',
+      price: 1800,
+      unit: 'per setup',
+      maxQty: 4,
+    },
+    {
+      name: 'Marigold Entrance Garland & Vase Pack',
+      category: 'decor',
+      description: 'Traditional welcome garlands and fresh flower vases at the 2nd floor room entrance.',
+      price: 950,
+      unit: 'per setup',
+      maxQty: 4,
+    },
+    {
+      name: 'Stage & Ambient LED Lighting Kit',
+      category: 'lighting',
+      description: 'Warm LED par cans and adjustable stage spotlights for talks, workshops, and photography.',
+      price: 2200,
+      unit: 'per event',
+      maxQty: 4,
+    },
+    {
+      name: 'Backdrop Fairy & Spot Lights',
+      category: 'lighting',
+      description: 'Soft decorative lighting strip and accent spots for stage banners and photo corners.',
+      price: 1100,
+      unit: 'per event',
+      maxQty: 4,
+    },
+    {
+      name: 'Cordless Podium Mic & Speaker Upgrade',
+      category: 'audio_visual',
+      description: 'Pair of wireless handheld/collar mics with mixer support for Q&A sessions and panels.',
+      price: 1200,
+      unit: 'per event',
+      maxQty: 4,
+    },
+    {
+      name: 'Shamiana Canopy & Welcome Arch',
+      category: 'shamiana',
+      description: 'Traditional shamiana cloth canopy and framed welcome arch for special ceremonies or seminars.',
+      price: 3500,
+      unit: 'per setup',
+      maxQty: 2,
+    },
+    {
+      name: 'Draped Registration & Buffet Tables',
+      category: 'shamiana',
+      description: '6-foot folding tables with clean cloth drapes for guest check-in, kits, or buffet serving.',
+      price: 450,
+      unit: 'per table',
+      maxQty: 8,
+    },
+    {
+      name: 'VIP Chair Covers & Red Carpet Runner',
+      category: 'shamiana',
+      description: 'Formal chair covers for front-row guests plus an aisle carpet runner.',
+      price: 800,
+      unit: 'per set',
+      maxQty: 4,
+    },
+    {
+      name: 'Tea/Coffee Flask & Water Station (25 Guests)',
+      category: 'hospitality',
+      description: 'Insulated filter coffee/tea flasks, paper cups, and packaged drinking water dispenser setup.',
+      price: 900,
+      unit: 'per 25 guests',
+      maxQty: 6,
+    },
+  ];
+
+  for (const item of shamianaItems) {
+    await db.query(
+      `INSERT INTO service_items (id, name, category, description, price_inr, unit_label, max_quantity, is_available)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)`,
+      [uuidv4(), item.name, item.category, item.description, item.price, item.unit, item.maxQty]
+    );
+  }
 }
 
 async function seedDemoData(db: DbAdapter, options: { minimal: boolean }): Promise<void> {

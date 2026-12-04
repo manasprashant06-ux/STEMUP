@@ -1,4 +1,5 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ChatbotWidget } from './components/ChatbotWidget';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { AuthProvider } from './context/AuthContext';
@@ -6,10 +7,11 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { BookRoomPage } from './pages/BookRoomPage';
 import { BookSeatPage } from './pages/BookSeatPage';
 import { EventsPage } from './pages/EventsPage';
-import { FoodPage } from './pages/FoodPage';
 import { HomePage } from './pages/HomePage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { ServicesPage } from './pages/ServicesPage';
+import { VirtualTourPage } from './pages/VirtualTourPage';
 
 export function App() {
   return (
@@ -23,13 +25,17 @@ export function App() {
               <Route path="/book-seat" element={<BookSeatPage />} />
               <Route path="/book-room" element={<BookRoomPage />} />
               <Route path="/events" element={<EventsPage />} />
-              <Route path="/food" element={<FoodPage />} />
+              <Route path="/services" element={<ServicesPage />} />
+              <Route path="/food" element={<Navigate to="/services" replace />} />
+              <Route path="/virtual-tour" element={<VirtualTourPage />} />
               <Route path="/my-bookings" element={<MyBookingsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
           <Footer />
+          <ChatbotWidget />
         </div>
       </BrowserRouter>
     </AuthProvider>
