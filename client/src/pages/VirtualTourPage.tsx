@@ -9,6 +9,7 @@ import {
   MapPin,
   Monitor,
   Package,
+  PlayCircle,
   PlugZap,
   Sparkles,
   Users,
@@ -141,7 +142,7 @@ export function VirtualTourPage() {
             StemUp Virtual Tour &amp; Navigation Guide
           </h1>
           <p className="mt-1 text-sm text-stone-400 max-w-2xl">
-            Click any zone on the room preview or tour steps below to inspect the 48-seat Jayanagar room, podium &amp; event setup options, and jump straight to what you need.
+            Watch the walkthrough video of our 48-seat Jayanagar room, then click any zone on the photo below to explore the podium, seating, event setup options, and jump straight to what you need.
           </p>
         </div>
 
@@ -164,7 +165,66 @@ export function VirtualTourPage() {
         </div>
       </div>
 
+      {/* Room Tour Video */}
+      <section aria-labelledby="room-tour-video" className="grid gap-6 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-8 overflow-hidden rounded-3xl border border-white/15 bg-black">
+          <video
+            className="aspect-video w-full bg-black"
+            aria-label="Video walkthrough of the StemUp 48-seat room"
+            controls
+            playsInline
+            preload="metadata"
+            poster="/images/room-hero.jpg"
+          >
+            <source src="/videos/room-tour.mp4" type="video/mp4" />
+            Your browser can't play this video.{' '}
+            <a href="/videos/room-tour.mp4" className="underline">
+              Download the room tour
+            </a>{' '}
+            instead.
+          </video>
+        </div>
+
+        <div className="lg:col-span-4 flex flex-col justify-between rounded-3xl border border-white/10 bg-[#17191D] p-6 space-y-5">
+          <div className="space-y-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
+              <PlayCircle className="h-3.5 w-3.5" /> Video Walkthrough
+            </span>
+            <h2 id="room-tour-video" className="font-display text-2xl font-bold text-stone-100">
+              See the Room Before You Book
+            </h2>
+            <p className="text-sm text-stone-300 leading-relaxed">
+              A 30-second walk through the actual room you'll be booking: 8 rows of wooden desks with 3 seats on each
+              side of the centre aisle, the front display, and the air-conditioned, wood-panelled hall.
+            </p>
+            <ul className="space-y-2 pt-1 text-xs text-stone-300">
+              {[
+                '48 seats laid out for workshops, seminars & classes',
+                'Front display for presentations and online sessions',
+                'Power, Ethernet & Wi-Fi at every seat',
+              ].map((h) => (
+                <li key={h} className="flex items-start gap-2 rounded-xl bg-[#111214] p-2.5 border border-white/5">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
+                  <span>{h}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <Link
+            to="/book-room"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-semibold text-charcoal-950 hover:bg-amber-400 transition"
+          >
+            Book the Room for Your Event <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
+
       {/* Interactive Hotspot Visual + Active Stop Details */}
+      <div className="space-y-1">
+        <h2 className="font-display text-xl font-bold text-stone-100">Explore the Room Zone by Zone</h2>
+        <p className="text-xs text-stone-400">Click a pin on the photo to see what each part of the room offers.</p>
+      </div>
       <div className="grid gap-6 lg:grid-cols-12 items-stretch">
         <div className="lg:col-span-7 relative overflow-hidden rounded-3xl border border-white/15 bg-[#15171B]">
           <img
