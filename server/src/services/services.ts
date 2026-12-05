@@ -7,7 +7,7 @@ export async function listServiceItems(db: DbClient, includeUnavailable = false)
   const res = await db.query<Record<string, unknown>>(
     `SELECT * FROM service_items
      ${includeUnavailable ? '' : 'WHERE is_available = TRUE'}
-     ORDER BY CASE category WHEN 'lighting' THEN 1 WHEN 'seating' THEN 2 WHEN 'decor' THEN 3 ELSE 4 END,
+     ORDER BY CASE category WHEN 'lighting' THEN 1 WHEN 'seating' THEN 2 WHEN 'decor' THEN 3 WHEN 'audio_visual' THEN 4 ELSE 5 END,
               price_inr ASC, name ASC`
   );
   return res.rows;
@@ -108,7 +108,7 @@ export async function addServiceOrderToBooking(
       throw new AppError(
         400,
         'SHAMIANA_NOT_ALLOWED_FOR_SEAT',
-        'Lighting, special chairs and flowers are only available for Room and Event bookings. Individual seat bookings support veg lunch and hi-tea add-ons only.'
+        'Lighting, special chairs, flowers and the smart board are only available for Room and Event bookings. Individual seat bookings support veg lunch and hi-tea add-ons only.'
       );
     }
     if (['cancelled', 'rejected', 'expired'].includes(booking.status)) {

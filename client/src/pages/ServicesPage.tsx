@@ -8,6 +8,7 @@ import {
   Coffee,
   LampCeiling,
   Package,
+  Presentation,
   Sparkles,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -174,7 +175,7 @@ export function ServicesPage() {
             Event Services, Set Up Before Your Guests Arrive
           </h1>
           <p className="text-sm text-stone-300 leading-relaxed max-w-2xl">
-            Planning a seminar, workshop, felicitation, or meetup? Add stage lighting, special chairs for your chief guests, fresh flowers, a pure veg lunch, and hi-tea to your room booking. We set it all up, so you can focus on your event.
+            Planning a seminar, workshop, felicitation, or meetup? Add stage lighting, special chairs for your chief guests, fresh flowers, a smart board, a pure veg lunch, and hi-tea to your room booking. We set it all up, so you can focus on your event.
           </p>
         </div>
         <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -182,6 +183,7 @@ export function ServicesPage() {
             { icon: LampCeiling, title: 'Lighting', desc: 'Stage spots & backdrop lights', tone: 'text-amber-400' },
             { icon: Package, title: 'Special Chairs', desc: 'Dais, guest chairs & covers', tone: 'text-amber-400' },
             { icon: Flower2, title: 'Flowers', desc: 'Podium, entrance & bouquets', tone: 'text-amber-400' },
+            { icon: Presentation, title: 'Smart Board', desc: 'Interactive board for rent', tone: 'text-amber-400' },
             { icon: UtensilsCrossed, title: 'Veg Lunch', desc: 'Home-style Karnataka meals', tone: 'text-emerald-400' },
             { icon: Coffee, title: 'Hi-Tea', desc: 'Chai, filter coffee & snacks', tone: 'text-emerald-400' },
           ].map(({ icon: Icon, title, desc, tone }) => (
@@ -206,7 +208,7 @@ export function ServicesPage() {
             }`}
           >
             <Sparkles className="h-4 w-4" />
-            Lighting, Chairs & Flowers ({shamianaItems.length})
+            Event Services ({shamianaItems.length})
           </button>
           <button
             onClick={() => setActiveTab('food')}
@@ -466,7 +468,7 @@ export function ServicesPage() {
 
             <div className="space-y-1.5 border-t border-white/10 pt-3 text-xs text-stone-300">
               <div className="flex justify-between">
-                <span className="flex items-center gap-1.5"><LampCeiling className="h-3.5 w-3.5 text-amber-400" /> Lighting, Chairs &amp; Flowers</span>
+                <span className="flex items-center gap-1.5"><LampCeiling className="h-3.5 w-3.5 text-amber-400" /> Event Services</span>
                 <span className="font-mono">₹{shamianaTotalInr}</span>
               </div>
               <div className="flex justify-between">

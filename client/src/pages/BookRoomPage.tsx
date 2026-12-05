@@ -42,7 +42,7 @@ export function BookRoomPage() {
   const [notes, setNotes] = useState('Need front presentation screen + wired Ethernet for instructor.');
   const [skipConflicts, setSkipConflicts] = useState(false);
 
-  // Additional Add-Ons: event services (lighting, chairs, flowers) + veg lunch & hi-tea
+  // Additional Add-Ons: event services (lighting, chairs, flowers, smart board) + veg lunch & hi-tea
   const [addonTab, setAddonTab] = useState<'shamiana' | 'food'>('shamiana');
   const [shamianaItems, setShamianaItems] = useState<ServiceItem[]>([]);
   const [foodMenu, setFoodMenu] = useState<FoodItem[]>([]);
@@ -316,7 +316,7 @@ export function BookRoomPage() {
             </div>
           </div>
 
-          {/* Additional Add-Ons: event services (lighting, chairs, flowers) + veg lunch & hi-tea */}
+          {/* Additional Add-Ons: event services (lighting, chairs, flowers, smart board) + veg lunch & hi-tea */}
           <div className="rounded-2xl border border-white/10 bg-[#111214] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -324,7 +324,7 @@ export function BookRoomPage() {
                 <div>
                   <div className="text-sm font-semibold text-stone-100">Additional Add-Ons (Optional)</div>
                   <div className="text-[11px] text-stone-400">
-                    Lighting, special chairs, flowers, pure veg lunch &amp; hi-tea for your event
+                    Lighting, special chairs, flowers, a smart board, pure veg lunch &amp; hi-tea for your event
                   </div>
                 </div>
               </div>
@@ -346,7 +346,7 @@ export function BookRoomPage() {
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Lighting, Chairs &amp; Flowers ({shamianaItems.length})
+                Event Services ({shamianaItems.length})
               </button>
               <button
                 type="button"

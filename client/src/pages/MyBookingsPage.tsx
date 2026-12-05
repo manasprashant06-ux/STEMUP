@@ -160,7 +160,7 @@ export function MyBookingsPage() {
                 {b.serviceOrders && b.serviceOrders.length > 0 && (
                   <div className="rounded-xl border border-white/5 bg-[#121417] p-3 text-xs text-stone-300">
                     <div className="flex items-center gap-1.5 font-semibold text-amber-300 mb-1">
-                      <Package className="h-3.5 w-3.5" /> Event Services (Lighting, Chairs &amp; Flowers)
+                      <Package className="h-3.5 w-3.5" /> Event Services
                     </div>
                     {b.serviceOrders.map((so) => (
                       <div key={so.id} className="flex flex-wrap justify-between gap-2 text-stone-300">

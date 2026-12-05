@@ -72,6 +72,8 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
       (q.includes('chair') && hay.includes('chair')) ||
       (q.includes('flower') && (s.category === 'decor' || hay.includes('flower'))) ||
       (q.includes('light') && s.category === 'lighting') ||
+      ((q.includes('smart') || q.includes('board') || q.includes('projector') || q.includes('presentation')) &&
+        s.category === 'audio_visual') ||
       q.includes('shamiana') ||
       q.includes('decor') ||
       q.includes('podium') ||
@@ -97,7 +99,7 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
   if (matchedShamiana.length > 0 && !q.includes('food') && !q.includes('meal')) {
     return {
       provider: 'local',
-      reply: `Found ${matchedShamiana.length} matching event service option(s). Lighting, special chairs and flowers attach to Room or Event bookings (not Single-Seat bookings).`,
+      reply: `Found ${matchedShamiana.length} matching event service option(s). Lighting, special chairs, flowers and the smart board attach to Room or Event bookings (not Single-Seat bookings).`,
       items: matchedShamiana.slice(0, 5).map((s) => ({
         title: String(s.name),
         detail: `${String(s.unit_label)} · ${String(s.description)}`,
@@ -151,7 +153,7 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
   if (q.includes('book') || q.includes('room') || q.includes('recurring') || q.includes('bulk')) {
     return {
       provider: 'local',
-      reply: 'Book the full 48-seat room or bulk seats (2–47) for your event or class under "Book the Room", with lighting, special chairs, flowers, veg lunch and hi-tea add-ons. For a single desk, use "Book a Seat".',
+      reply: 'Book the full 48-seat room or bulk seats (2–47) for your event or class under "Book the Room", with lighting, special chairs, flowers, smart board, veg lunch and hi-tea add-ons. For a single desk, use "Book a Seat".',
       items: [],
       actions: [
         { label: 'Book the Room', to: '/book-room' },
@@ -242,7 +244,7 @@ function buildLocalFallback(ctx: GroundedContext, rawQuery: string): ChatReply {
 
   return {
     provider: 'local',
-    reply: `I can help you book the room for an event, find event services (lighting, special chairs, flowers, veg lunch, hi-tea), check pricing, book a single seat, and take the Virtual Tour.`,
+    reply: `I can help you book the room for an event, find event services (lighting, special chairs, flowers, smart board rental, veg lunch, hi-tea), check pricing, book a single seat, and take the Virtual Tour.`,
     items: [],
     actions: [
       { label: 'Book the Room', to: '/book-room' },
@@ -273,10 +275,10 @@ export async function generateChatReply(
     'Priority: event and full-room bookings come first; single-seat booking is the secondary offering. Lead with room/event options unless the user asks about a single seat.',
     'Room layout: 8 rows of desks (A-H), 3 seats on each side of a centre aisle (seats 1-3 | aisle | 4-6), 48 seats total.',
     'Booking rules:',
-    '- Room / Event / Bulk / Recurring booking (/book-room): the full 48-seat room or 2-47 seats for workshops, seminars, classes and meetups; supports event services (lighting, special chairs, flowers) plus veg lunch and hi-tea in the Additional Add-Ons tab.',
+    '- Room / Event / Bulk / Recurring booking (/book-room): the full 48-seat room or 2-47 seats for workshops, seminars, classes and meetups; supports event services (lighting, special chairs, flowers, smart board for rent) plus veg lunch and hi-tea in the Additional Add-Ons tab.',
     '- Weekend events (/events): browse Sat-Sun events or request the hall to host one.',
     '- Single weekday seat booking (/book-seat): for students and working professionals who need an affordable, quiet place to work on projects, attend online sessions, or sit together for hackathons (better than a cafe for long hours); veg lunch and hi-tea add-ons ONLY.',
-    '- Services (/services): event services (stage lighting, special chairs for guests, flowers) and pure veg lunch & hi-tea.',
+    '- Services (/services): event services (stage lighting, special chairs for guests, flowers, interactive smart board for rent) and pure veg lunch & hi-tea.',
     '- Virtual Tour (/virtual-tour): interactive room zone walkthrough + 48-seat blueprint.',
     '- My Bookings (/my-bookings): view booking codes, pass codes, quotes & payment.',
     'Valid action routes ONLY: "/", "/book-seat", "/book-room", "/services", "/virtual-tour", "/events", "/my-bookings", "/profile".',
