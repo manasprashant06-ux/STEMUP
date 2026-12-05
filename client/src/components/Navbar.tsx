@@ -60,16 +60,15 @@ export function Navbar() {
       </div>
 
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to={isAdmin ? '/admin' : '/'} className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl wood-gradient text-charcoal-950 font-display font-bold text-lg shadow-lg shadow-amber-900/20">
-            S
-          </div>
-          <div>
-            <div className="font-display text-lg font-bold tracking-tight text-stone-100 leading-none">
-              STEM<span className="text-wood-400">UP</span>
-            </div>
-            <div className="text-[10px] uppercase tracking-[0.18em] text-stone-400">Smart Room · 48 Seats</div>
-          </div>
+        <Link to={isAdmin ? '/admin' : '/'} className="flex shrink-0 items-center gap-3" aria-label="Stemup home">
+          <span className="flex items-center rounded-xl bg-white px-2.5 py-1 shadow-lg shadow-black/20">
+            <img src="/stemup-logo-wordmark.png" alt="Stemup" className="h-9 w-auto" />
+          </span>
+          <span className="hidden sm:block text-[10px] uppercase leading-tight tracking-[0.18em] text-stone-400">
+            Smart Room
+            <br />
+            48 Seats
+          </span>
         </Link>
 
         <nav className="hidden lg:flex items-center gap-1">
