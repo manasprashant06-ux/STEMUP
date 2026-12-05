@@ -51,7 +51,7 @@ function ChatbotPanel() {
     {
       id: 'welcome',
       sender: 'bot',
-      text: 'Hi! I am the StemUp Assistant. Ask me about booking the room for your event, event services (lighting, special chairs, flowers, veg lunch, hi-tea), single-seat bookings, or the Virtual Tour.',
+      text: 'Hi! I am the StemUp Assistant. Ask me about booking the room for your event, event services (lighting, special chairs, flowers, smart board, veg lunch, hi-tea), single-seat bookings, or the Virtual Tour.',
       actions: [
         { label: 'Book the Room', to: '/book-room' },
         { label: 'Event Services', to: '/services' },
@@ -254,7 +254,7 @@ function ChatbotPanel() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about chairs, flowers, food, seats, room..."
+              placeholder="Ask about chairs, smart board, food, seats, room..."
               className="flex-1 bg-transparent text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none"
             />
             <button

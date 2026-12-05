@@ -205,10 +205,11 @@ describe('Services (Shamiana Store + Food) & Room Add-Ons', () => {
     }
   });
 
-  it('SVC-05: catalog offers lighting, special chairs, flowers, veg lunch and hi-tea only', async () => {
+  it('SVC-05: catalog offers lighting, special chairs, flowers, a smart board, veg lunch and hi-tea only', async () => {
     const res = await request(app).get('/api/services/catalog');
     const categories = new Set(res.body.shamianaItems.map((i: { category: string }) => i.category));
-    expect([...categories].sort()).toEqual(['decor', 'lighting', 'seating']);
+    expect([...categories].sort()).toEqual(['audio_visual', 'decor', 'lighting', 'seating']);
+    expect(res.body.shamianaItems.some((i: { name: string }) => /smart board/i.test(i.name))).toBe(true);
     expect(res.body.shamianaItems.some((i: { name: string }) => /canopy|mic|red carpet/i.test(i.name))).toBe(false);
     expect(res.body.foodItems.every((f: { is_vegetarian: boolean }) => f.is_vegetarian)).toBe(true);
     expect(res.body.foodItems.some((f: { name: string }) => /hi-tea/i.test(f.name))).toBe(true);

@@ -236,7 +236,8 @@ async function seedCoreData(db: DbAdapter): Promise<void> {
 
 }
 
-// Event services offered with room and event bookings: lighting, special chairs and flowers.
+// Event services offered with room and event bookings: lighting, special chairs, flowers and
+// a smart board for rent.
 // (Veg lunch and hi-tea live in food_items.) Synced by name on every start so existing
 // databases pick up new items, and items that are no longer offered are switched off.
 const EVENT_SERVICE_ITEMS = [
@@ -303,6 +304,14 @@ const EVENT_SERVICE_ITEMS = [
     price: 350,
     unit: 'per bouquet',
     maxQty: 10,
+  },
+  {
+    name: 'Interactive Smart Board (Rent)',
+    category: 'audio_visual',
+    description: 'Touch-screen smart board on a mobile stand with HDMI and wireless screen casting, for presentations, teaching, and hackathon demos.',
+    price: 1500,
+    unit: 'per booking',
+    maxQty: 1,
   },
 ] as const;
 

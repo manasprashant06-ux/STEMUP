@@ -94,7 +94,7 @@ const TOUR_STOPS: TourStop[] = [
     hotspotX: '78%',
     hotspotY: '58%',
     description:
-      'Turn any room booking into a complete event: add stage lighting, special chairs for chief guests, fresh flowers, a pure veg lunch, and hi-tea served at your chosen time.',
+      'Turn any room booking into a complete event: add stage lighting, special chairs for chief guests, fresh flowers, a smart board, a pure veg lunch, and hi-tea served at your chosen time.',
     highlights: [
       'Stage lighting, special event chairs & fresh flowers',
       'Pure veg lunch (Bisi Bele Bath, Ragi Mudde, Puliyogare) & hi-tea',
@@ -363,7 +363,7 @@ export function VirtualTourPage() {
             {[
               { to: '/book-room', icon: Users, title: 'Book the Room for an Event', desc: 'Workshops, seminars, classes & meetups: the full 48-seat room or bulk seats' },
               { to: '/events', icon: Sparkles, title: 'Host a Weekend Event', desc: 'Browse Sat/Sun events or request the hall for your meetup' },
-              { to: '/services', icon: Package, title: 'Event Services', desc: 'Lighting, special chairs, flowers, veg lunch & hi-tea' },
+              { to: '/services', icon: Package, title: 'Event Services', desc: 'Lighting, chairs, flowers, smart board, veg lunch & hi-tea' },
               { to: '/book-seat', icon: Eye, title: 'Book a Seat', desc: 'Work, study or attend online sessions (veg lunch & hi-tea add-ons)' },
               { to: '/my-bookings', icon: UtensilsCrossed, title: 'My Bookings & Passes', desc: 'View status, complete payment, or download pass codes' },
             ].map(({ to, icon: Icon, title, desc }) => (

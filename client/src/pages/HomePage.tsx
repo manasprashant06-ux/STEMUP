@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Laptop,
   LampCeiling,
+  Presentation,
   MapPin,
   Monitor,
   Armchair,
@@ -94,6 +95,13 @@ export function HomePage() {
       tone: 'text-amber-400',
     },
     {
+      icon: Presentation,
+      title: 'Smart Board',
+      desc: 'Rent an interactive smart board for presentations, teaching, and demos.',
+      from: minPrice(eventServices.filter((s) => s.category === 'audio_visual')),
+      tone: 'text-amber-400',
+    },
+    {
       icon: UtensilsCrossed,
       title: 'Veg Lunch',
       desc: 'Pure veg, home-style Karnataka lunch: Bisi Bele Bath, Ragi Mudde, Puliyogare.',
@@ -127,7 +135,7 @@ export function HomePage() {
 
             <p className="text-base text-stone-300 sm:text-lg leading-relaxed max-w-xl">
               Workshops, seminars, trainings, tech talks, and meetups for up to 48 people. A ready room with a display,
-              A/C, Wi-Fi, and power at every seat. Add lighting, special chairs, flowers, a veg lunch, and hi-tea, and
+              A/C, Wi-Fi, and power at every seat. Add lighting, special chairs, flowers, a smart board, a veg lunch, and hi-tea, and
               we set it all up for you.
             </p>
 
@@ -245,7 +253,7 @@ export function HomePage() {
               <h3 className="mt-4 font-display text-xl font-bold text-stone-100">Events &amp; Full-Room Bookings</h3>
               <p className="mt-2 text-sm text-stone-400">
                 Workshops, seminars, trainings, and classes. Take all 48 seats or a block of seats, once or every week,
-                with lighting, chairs, flowers, lunch, and hi-tea in the same request.
+                with lighting, chairs, flowers, a smart board, lunch, and hi-tea in the same request.
               </p>
               <div className="mt-4 space-y-2 border-t border-white/5 pt-4 text-xs text-stone-300">
                 {pricing
@@ -346,7 +354,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {serviceTiles.map(({ icon: Icon, title, desc, from, tone }) => (
               <div key={title} className="flex flex-col rounded-2xl border border-white/10 bg-[#1A1C21] p-5">
                 <Icon className={`h-5 w-5 ${tone}`} />
