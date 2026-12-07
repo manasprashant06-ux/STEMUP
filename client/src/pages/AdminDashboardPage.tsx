@@ -83,7 +83,7 @@ export function AdminDashboardPage() {
       <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-4">
         <ShieldCheck className="mx-auto h-12 w-12 text-wood-400" />
         <h1 className="font-display text-2xl font-bold text-stone-100">Administrator Dashboard</h1>
-        <p className="text-sm text-stone-400">Sign in with StemUp Admin privileges to manage the 48-seat room, pricing, approvals, blackouts, event services, and food prep.</p>
+        <p className="text-sm text-stone-400">Sign in with LOCAL HOST Admin privileges to manage the 48-seat room, pricing, approvals, blackouts, event services, and food prep.</p>
         <Link
           to="/profile"
           className="inline-block rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-charcoal-950"
@@ -194,11 +194,11 @@ export function AdminDashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="text-xs font-semibold uppercase tracking-widest text-wood-400">
-            StemUp Operations Control · 48-Seat Room
+            LOCAL HOST Operations Control · 48-Seat Room
           </span>
           <h1 className="font-display text-3xl font-bold text-stone-100">Administrator Dashboard</h1>
         </div>
-        <div className="flex flex-wrap gap-1.5 rounded-xl border border-white/10 bg-[#17191D] p-1">
+        <div className="flex flex-wrap gap-1.5 rounded-xl border border-white/10 bg-[#171638] p-1">
           {[
             { id: 'overview', label: 'Overview & Analytics', icon: BarChart3 },
             { id: 'approvals', label: 'Bookings & Approvals', icon: Check },
@@ -230,11 +230,11 @@ export function AdminDashboardPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#171638] p-5">
               <h2 className="font-display text-lg font-bold text-stone-100 mb-3">Revenue & Utilization by Category</h2>
               <div className="space-y-2.5 text-xs">
                 {reports?.byCategory.map((row, idx) => (
-                  <div key={idx} className="flex items-center justify-between rounded-xl bg-[#111214] p-3">
+                  <div key={idx} className="flex items-center justify-between rounded-xl bg-[#11112B] p-3">
                     <div>
                       <div className="font-semibold text-stone-100 capitalize">{String(row.booking_type).replace('_', ' ')}</div>
                       <div className="text-stone-400">{String(row.bookings_count)} booking(s) · {String(row.total_seats_reserved)} seat-blocks</div>
@@ -247,14 +247,14 @@ export function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#171638] p-5">
               <h2 className="font-display text-lg font-bold text-stone-100 mb-3">Top Veg Lunch &amp; Hi-Tea Items</h2>
               <div className="space-y-2.5 text-xs">
                 {reports?.topDishes.length === 0 ? (
                   <p className="text-stone-400">No dish sales recorded yet.</p>
                 ) : (
                   reports?.topDishes.map((d, idx) => (
-                    <div key={idx} className="flex items-center justify-between rounded-xl bg-[#111214] p-3">
+                    <div key={idx} className="flex items-center justify-between rounded-xl bg-[#11112B] p-3">
                       <span className="text-stone-200 font-medium">{String(d.name)}</span>
                       <span className="font-mono text-emerald-300">
                         {String(d.qty_sold)} sold · ₹{String(d.revenue_inr)}
@@ -271,7 +271,7 @@ export function AdminDashboardPage() {
       {tab === 'approvals' && (
         <div className="space-y-4">
           {/* Booking Type & Status Filters */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#17191D] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#171638] p-3.5">
             <div className="flex flex-wrap gap-1.5">
               {[
                 { id: 'all', label: `All (${bookings.length})` },
@@ -297,7 +297,7 @@ export function AdminDashboardPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl border border-white/10 bg-[#111214] px-3 py-1.5 text-xs text-stone-200"
+              className="rounded-xl border border-white/10 bg-[#11112B] px-3 py-1.5 text-xs text-stone-200"
             >
               <option value="all">All Statuses</option>
               <option value="pending_approval">Pending Approval</option>
@@ -321,7 +321,7 @@ export function AdminDashboardPage() {
               (b.approval_status === 'pending' ? b.admin_notes : null);
 
             return (
-              <div key={b.id} className="rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-4">
+              <div key={b.id} className="rounded-2xl border border-white/10 bg-[#171638] p-5 space-y-4">
                 {/* Header & Price Breakdown */}
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1">
@@ -367,7 +367,7 @@ export function AdminDashboardPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-white/10 bg-[#111214] px-4 py-2.5 text-right text-xs space-y-0.5">
+                  <div className="rounded-xl border border-white/10 bg-[#11112B] px-4 py-2.5 text-right text-xs space-y-0.5">
                     <div className="text-stone-400">
                       {b.booking_type === 'individual_seat' ? 'Seats' : 'Room'}:{' '}
                       {b.original_room_subtotal_inr != null && b.original_room_subtotal_inr !== b.room_subtotal_inr && (
@@ -398,7 +398,7 @@ export function AdminDashboardPage() {
                 {/* Customer Notes, Event Requirements & Add-Ons */}
                 <div className="grid gap-3 md:grid-cols-2">
                   {(customerNote || b.event_description || b.seating_requirements || b.technical_requirements || b.food_requirements || b.quote_reason) && (
-                    <div className="rounded-xl border border-white/10 bg-[#111214] p-3.5 text-xs space-y-1.5">
+                    <div className="rounded-xl border border-white/10 bg-[#11112B] p-3.5 text-xs space-y-1.5">
                       <div className="font-semibold text-stone-200">Additional Notes &amp; Requirements</div>
                       {customerNote && (
                         <p className="text-stone-300"><strong className="text-stone-400">Customer Note:</strong> {customerNote}</p>
@@ -430,7 +430,7 @@ export function AdminDashboardPage() {
                   )}
 
                   {((b.serviceOrders && b.serviceOrders.length > 0) || (b.foodOrders && b.foodOrders.length > 0)) && (
-                    <div className="rounded-xl border border-white/10 bg-[#111214] p-3.5 text-xs space-y-2">
+                    <div className="rounded-xl border border-white/10 bg-[#11112B] p-3.5 text-xs space-y-2">
                       <div className="font-semibold text-stone-200">Selected Add-Ons (Services &amp; Food)</div>
                       {b.serviceOrders?.map((so) => (
                         <div key={so.id} className="space-y-0.5 text-stone-300">
@@ -462,7 +462,7 @@ export function AdminDashboardPage() {
 
                 {/* Approval & Quote Adjustment Controls */}
                 {b.status === 'pending_approval' && (
-                  <div className="rounded-xl border border-white/10 bg-[#111214] p-3.5 space-y-3">
+                  <div className="rounded-xl border border-white/10 bg-[#11112B] p-3.5 space-y-3">
                     <div className="grid gap-3 sm:grid-cols-12 items-end">
                       <div className="sm:col-span-3">
                         <label className="block text-[11px] font-medium text-stone-400">
@@ -471,7 +471,7 @@ export function AdminDashboardPage() {
                         <input
                           type="number"
                           min={0}
-                          className="mt-1 w-full rounded-lg border border-white/15 bg-[#17191D] px-2.5 py-2 font-mono text-xs text-amber-300"
+                          className="mt-1 w-full rounded-lg border border-white/15 bg-[#171638] px-2.5 py-2 font-mono text-xs text-amber-300"
                           value={roomQuote}
                           onChange={(e) => {
                             setQuoteMap((p) => ({ ...p, [b.id]: Number(e.target.value) }));
@@ -497,7 +497,7 @@ export function AdminDashboardPage() {
                             setQuoteReasonMap((p) => ({ ...p, [b.id]: e.target.value }));
                             setApprovalError((p) => ({ ...p, [b.id]: null }));
                           }}
-                          className="mt-1 w-full rounded-lg border border-white/15 bg-[#17191D] px-3 py-2 text-xs text-stone-100 placeholder:text-stone-500"
+                          className="mt-1 w-full rounded-lg border border-white/15 bg-[#171638] px-3 py-2 text-xs text-stone-100 placeholder:text-stone-500"
                         />
                       </div>
 
@@ -560,33 +560,33 @@ export function AdminDashboardPage() {
 
       {tab === 'blackouts' && (
         <div className="grid gap-6 lg:grid-cols-12">
-          <form onSubmit={handleCreateBlackout} className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-3">
+          <form onSubmit={handleCreateBlackout} className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#171638] p-5 space-y-3">
             <h2 className="font-display text-lg font-bold text-stone-100">Block Date / Time Slot</h2>
             <input
               required
               placeholder="Title (e.g. Maintenance / Office Meeting)"
               value={blackoutForm.title}
               onChange={(e) => setBlackoutForm({ ...blackoutForm, title: e.target.value })}
-              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
             />
             <input
               type="date"
               value={blackoutForm.date}
               onChange={(e) => setBlackoutForm({ ...blackoutForm, date: e.target.value })}
-              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="time"
                 value={blackoutForm.startTime}
                 onChange={(e) => setBlackoutForm({ ...blackoutForm, startTime: e.target.value })}
-                className="rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
               <input
                 type="time"
                 value={blackoutForm.endTime}
                 onChange={(e) => setBlackoutForm({ ...blackoutForm, endTime: e.target.value })}
-                className="rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <button type="submit" className="w-full rounded-xl bg-rose-500 py-2.5 text-sm font-semibold text-white">
@@ -596,7 +596,7 @@ export function AdminDashboardPage() {
 
           <div className="lg:col-span-7 space-y-3">
             {blackouts.length === 0 ? (
-              <div className="rounded-2xl border border-white/10 bg-[#17191D] p-6 text-sm text-stone-400">
+              <div className="rounded-2xl border border-white/10 bg-[#171638] p-6 text-sm text-stone-400">
                 No active blackout windows.
               </div>
             ) : (
@@ -622,7 +622,7 @@ export function AdminDashboardPage() {
       )}
 
       {tab === 'pricing' && (
-        <div className="rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-4">
+        <div className="rounded-2xl border border-white/10 bg-[#171638] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-stone-100">Room, Seat & Event Pricing Rules (INR)</h2>
             <button
@@ -634,7 +634,7 @@ export function AdminDashboardPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {pricing.map((rule) => (
-              <div key={rule.id} className="rounded-xl border border-white/10 bg-[#111214] p-4 space-y-2">
+              <div key={rule.id} className="rounded-xl border border-white/10 bg-[#11112B] p-4 space-y-2">
                 <div className="text-xs uppercase text-wood-300">{rule.booking_category}</div>
                 <div className="font-semibold text-sm text-stone-100">{rule.label}</div>
                 <div className="flex items-center gap-2">
@@ -647,7 +647,7 @@ export function AdminDashboardPage() {
                         prev.map((p) => (p.id === rule.id ? { ...p, price_inr: Number(e.target.value) } : p))
                       )
                     }
-                    className="w-full rounded-lg border border-white/15 bg-[#1B1E24] px-3 py-1.5 font-mono text-sm text-amber-300"
+                    className="w-full rounded-lg border border-white/15 bg-[#1B1A3E] px-3 py-1.5 font-mono text-sm text-amber-300"
                   />
                 </div>
               </div>
@@ -658,19 +658,19 @@ export function AdminDashboardPage() {
 
       {tab === 'food' && (
         <div className="grid gap-6 lg:grid-cols-12">
-          <form onSubmit={handleAddFood} className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-3">
+          <form onSubmit={handleAddFood} className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#171638] p-5 space-y-3">
             <h2 className="font-display text-lg font-bold text-stone-100">Add Veg Lunch / Hi-Tea Item</h2>
             <input
               required
               placeholder="Dish Name"
               value={newFood.name}
               onChange={(e) => setNewFood({ ...newFood, name: e.target.value })}
-              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
             />
             <select
               value={newFood.category}
               onChange={(e) => setNewFood({ ...newFood, category: e.target.value })}
-              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
             >
               <option value="meal">Meal</option>
               <option value="staple">Staple</option>
@@ -682,20 +682,20 @@ export function AdminDashboardPage() {
               rows={2}
               value={newFood.description}
               onChange={(e) => setNewFood({ ...newFood, description: e.target.value })}
-              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"
                 value={newFood.priceInr}
                 onChange={(e) => setNewFood({ ...newFood, priceInr: Number(e.target.value) })}
-                className="rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
               <input
                 type="number"
                 value={newFood.dailyQuota}
                 onChange={(e) => setNewFood({ ...newFood, dailyQuota: Number(e.target.value) })}
-                className="rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <button type="submit" className="w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-charcoal-950">
@@ -704,10 +704,10 @@ export function AdminDashboardPage() {
             <div className="pt-2 text-xs text-stone-400">Active Menu: {foodMenu.length} dishes</div>
           </form>
 
-          <div className="lg:col-span-8 rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-3">
+          <div className="lg:col-span-8 rounded-2xl border border-white/10 bg-[#171638] p-5 space-y-3">
             <h2 className="font-display text-lg font-bold text-stone-100">Kitchen Preparation Queue</h2>
             {foodOrders.map((ord) => (
-              <div key={ord.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#111214] p-4 text-xs">
+              <div key={ord.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#11112B] p-4 text-xs">
                 <div>
                   <div className="font-mono font-bold text-wood-300">
                     {ord.booking_code} · {ord.customer_name}
@@ -720,7 +720,7 @@ export function AdminDashboardPage() {
                 <select
                   value={ord.status}
                   onChange={(e) => handleFoodOrderStatus(ord.id, e.target.value)}
-                  className="rounded-lg border border-white/15 bg-[#1B1E24] px-2.5 py-1.5 text-stone-100"
+                  className="rounded-lg border border-white/15 bg-[#1B1A3E] px-2.5 py-1.5 text-stone-100"
                 >
                   <option value="confirmed">Confirmed</option>
                   <option value="preparing">Preparing</option>
@@ -734,10 +734,10 @@ export function AdminDashboardPage() {
       )}
 
       {tab === 'audit' && (
-        <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-2.5">
+        <div className="rounded-2xl border border-white/10 bg-[#171638] p-5 space-y-2.5">
           <h2 className="font-display text-lg font-bold text-stone-100 mb-2">Immutable Admin & Booking Audit Log</h2>
           {auditLogs.map((log) => (
-            <div key={log.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-[#111214] px-4 py-2.5 text-xs">
+            <div key={log.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-[#11112B] px-4 py-2.5 text-xs">
               <div>
                 <span className="font-mono text-amber-300">{log.action}</span>{' '}
                 <span className="text-stone-400">on {log.entity_type}</span>{' '}
@@ -754,7 +754,7 @@ export function AdminDashboardPage() {
 
 function KpiCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5">
+    <div className="rounded-2xl border border-white/10 bg-[#171638] p-5">
       <div className="text-xs text-stone-400">{label}</div>
       <div className="mt-1 font-display text-3xl font-bold text-stone-100">{value}</div>
       <div className="mt-1 text-xs text-wood-300">{sub}</div>
