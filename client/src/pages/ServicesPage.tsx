@@ -187,7 +187,7 @@ export function ServicesPage() {
             { icon: UtensilsCrossed, title: 'Veg Lunch', desc: 'Home-style Karnataka meals', tone: 'text-emerald-400' },
             { icon: Coffee, title: 'Hi-Tea', desc: 'Chai, filter coffee & snacks', tone: 'text-emerald-400' },
           ].map(({ icon: Icon, title, desc, tone }) => (
-            <div key={title} className="rounded-2xl border border-white/10 bg-[#17191D] p-3 space-y-1">
+            <div key={title} className="rounded-2xl border border-white/10 bg-[#171638] p-3 space-y-1">
               <Icon className={`h-5 w-5 ${tone}`} />
               <div className="font-display text-sm font-bold text-stone-100">{title}</div>
               <p className="text-[11px] text-stone-400">{desc}</p>
@@ -198,7 +198,7 @@ export function ServicesPage() {
 
       {/* Category Switcher */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="inline-flex rounded-2xl border border-white/10 bg-[#15171B] p-1">
+        <div className="inline-flex rounded-2xl border border-white/10 bg-[#151433] p-1">
           <button
             onClick={() => setActiveTab('shamiana')}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
@@ -280,7 +280,7 @@ export function ServicesPage() {
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#17191D] p-5"
+                    className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#171638] p-5"
                   >
                     <div>
                       <div className="flex items-center justify-between text-xs">
@@ -329,7 +329,7 @@ export function ServicesPage() {
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#17191D] p-5"
+                    className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#171638] p-5"
                   >
                     <div>
                       <div className="flex items-center justify-between text-xs">
@@ -374,7 +374,7 @@ export function ServicesPage() {
 
         {/* Sticky Order Sidebar */}
         <div className="lg:col-span-4">
-          <div className="sticky top-28 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-4">
+          <div className="sticky top-28 rounded-2xl border border-white/10 bg-[#171638] p-6 space-y-4">
             <h2 className="flex items-center gap-2 font-display text-xl font-bold text-stone-100">
               <Package className="h-5 w-5 text-amber-400" />
               Attach Services to Booking
@@ -402,7 +402,7 @@ export function ServicesPage() {
                 )}
               </div>
             ) : bookings.length === 0 ? (
-              <div className="rounded-xl border border-white/10 bg-[#111214] p-4 text-xs text-stone-400 space-y-2">
+              <div className="rounded-xl border border-white/10 bg-[#11112B] p-4 text-xs text-stone-400 space-y-2">
                 <p>No active seat or room bookings found for your account.</p>
                 <div className="flex flex-wrap gap-3">
                   <Link to="/book-seat" className="inline-block font-semibold text-amber-300 hover:underline">
@@ -426,7 +426,7 @@ export function ServicesPage() {
                       setActiveTab('food');
                     }
                   }}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-xs text-stone-100"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-xs text-stone-100"
                 >
                   {bookings.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -451,7 +451,7 @@ export function ServicesPage() {
                   type="time"
                   value={servingTime}
                   onChange={(e) => setServingTime(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
                 />
               </div>
             )}
@@ -462,7 +462,7 @@ export function ServicesPage() {
                 placeholder="e.g. White & marigold podium flowers, 2 chief guest chairs, hi-tea at 4 PM"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
 

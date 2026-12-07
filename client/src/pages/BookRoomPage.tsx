@@ -174,7 +174,7 @@ export function BookRoomPage() {
       )}
 
       <div className="grid gap-8 lg:grid-cols-12">
-        <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-white/10 bg-[#17191D] p-6 lg:col-span-7">
+        <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-white/10 bg-[#171638] p-6 lg:col-span-7">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="flex items-center gap-1.5 text-xs font-medium text-stone-400">
@@ -184,7 +184,7 @@ export function BookRoomPage() {
                 required
                 value={organizationName}
                 onChange={(e) => setOrganizationName(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -193,7 +193,7 @@ export function BookRoomPage() {
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
           </div>
@@ -206,7 +206,7 @@ export function BookRoomPage() {
               className={`rounded-xl border p-4 text-left transition ${
                 !isFullRoom
                   ? 'border-sky-400 bg-sky-500/15 text-sky-100'
-                  : 'border-white/10 bg-[#111214] text-stone-300'
+                  : 'border-white/10 bg-[#11112B] text-stone-300'
               }`}
             >
               <Users className="h-5 w-5 text-sky-400" />
@@ -220,7 +220,7 @@ export function BookRoomPage() {
               className={`rounded-xl border p-4 text-left transition ${
                 isFullRoom
                   ? 'border-amber-400 bg-amber-500/15 text-amber-100'
-                  : 'border-white/10 bg-[#111214] text-stone-300'
+                  : 'border-white/10 bg-[#11112B] text-stone-300'
               }`}
             >
               <Building2 className="h-5 w-5 text-amber-400" />
@@ -256,7 +256,7 @@ export function BookRoomPage() {
                   setStartDate(e.target.value);
                   if (e.target.value > endDate) setEndDate(e.target.value);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -266,7 +266,7 @@ export function BookRoomPage() {
                 value={endDate}
                 min={startDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
           </div>
@@ -285,7 +285,7 @@ export function BookRoomPage() {
                     className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold ${
                       daysOfWeek.includes(d.dow)
                         ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                        : 'border-white/10 bg-[#111214] text-stone-400'
+                        : 'border-white/10 bg-[#11112B] text-stone-400'
                     }`}
                   >
                     {d.label}
@@ -302,7 +302,7 @@ export function BookRoomPage() {
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -311,13 +311,13 @@ export function BookRoomPage() {
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
               />
             </div>
           </div>
 
           {/* Additional Add-Ons: event services (lighting, chairs, flowers, smart board) + veg lunch & hi-tea */}
-          <div className="rounded-2xl border border-white/10 bg-[#111214] p-4 space-y-4">
+          <div className="rounded-2xl border border-white/10 bg-[#11112B] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Package className="h-4 w-4 text-amber-400" />
@@ -335,7 +335,7 @@ export function BookRoomPage() {
               )}
             </div>
 
-            <div className="inline-flex rounded-xl border border-white/10 bg-[#17191D] p-1">
+            <div className="inline-flex rounded-xl border border-white/10 bg-[#171638] p-1">
               <button
                 type="button"
                 onClick={() => setAddonTab('shamiana')}
@@ -372,7 +372,7 @@ export function BookRoomPage() {
                         className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
                           qty > 0
                             ? 'border-amber-500/50 bg-amber-500/10'
-                            : 'border-white/10 bg-[#17191D]'
+                            : 'border-white/10 bg-[#171638]'
                         }`}
                       >
                         <div className="min-w-0">
@@ -416,7 +416,7 @@ export function BookRoomPage() {
                         className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
                           qty > 0
                             ? 'border-emerald-500/50 bg-emerald-500/10'
-                            : 'border-white/10 bg-[#17191D]'
+                            : 'border-white/10 bg-[#171638]'
                         }`}
                       >
                         <div className="min-w-0">
@@ -463,7 +463,7 @@ export function BookRoomPage() {
                   type="time"
                   value={servingTime}
                   onChange={(e) => setServingTime(e.target.value)}
-                  className="rounded-lg border border-white/10 bg-[#17191D] px-2.5 py-1 text-xs text-stone-100"
+                  className="rounded-lg border border-white/10 bg-[#171638] px-2.5 py-1 text-xs text-stone-100"
                 />
               </div>
             )}
@@ -475,7 +475,7 @@ export function BookRoomPage() {
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
             />
           </div>
 
@@ -508,7 +508,7 @@ export function BookRoomPage() {
 
         {/* Per-Date Conflict Checker Panel */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-2xl border border-white/10 bg-[#17191D] p-6">
+          <div className="rounded-2xl border border-white/10 bg-[#171638] p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-stone-100">
               <CalendarCheck className="h-5 w-5 text-sky-400" />
               Recurring Schedule Conflict Preview

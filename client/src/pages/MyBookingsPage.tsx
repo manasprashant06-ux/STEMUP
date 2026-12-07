@@ -93,7 +93,7 @@ export function MyBookingsPage() {
       {loading ? (
         <div className="text-sm text-stone-400">Loading reservations...</div>
       ) : bookings.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#17191D] p-10 text-center text-sm text-stone-400">
+        <div className="rounded-2xl border border-white/10 bg-[#171638] p-10 text-center text-sm text-stone-400">
           No bookings yet. Reserve a weekday seat or request the room!
         </div>
       ) : (
@@ -103,7 +103,7 @@ export function MyBookingsPage() {
             const paidInvoice = b.payments?.find((p) => p.status === 'paid')?.invoice_number;
 
             return (
-              <div key={b.id} className="rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-4">
+              <div key={b.id} className="rounded-2xl border border-white/10 bg-[#171638] p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -116,7 +116,7 @@ export function MyBookingsPage() {
                       </span>
                     </div>
                     <h2 className="mt-2 font-display text-lg font-bold text-stone-100">
-                      {b.eventDetails?.event_name ?? b.purpose ?? 'StemUp Room Reservation'}
+                      {b.eventDetails?.event_name ?? b.purpose ?? 'LOCAL HOST Room Reservation'}
                     </h2>
                     <p className="text-xs text-stone-400">
                       {formatIstDateTime(b.start_at)} – {formatIstTime(b.end_at)} IST · {b.seat_count} seat(s)
@@ -142,7 +142,7 @@ export function MyBookingsPage() {
                 </div>
 
                 {b.foodOrders && b.foodOrders.length > 0 && (
-                  <div className="rounded-xl border border-white/5 bg-[#121417] p-3 text-xs text-stone-300">
+                  <div className="rounded-xl border border-white/5 bg-[#14132F] p-3 text-xs text-stone-300">
                     <div className="flex items-center gap-1.5 font-semibold text-emerald-300 mb-1">
                       <UtensilsCrossed className="h-3.5 w-3.5" /> Veg Lunch &amp; Hi-Tea Orders
                     </div>
@@ -158,7 +158,7 @@ export function MyBookingsPage() {
                 )}
 
                 {b.serviceOrders && b.serviceOrders.length > 0 && (
-                  <div className="rounded-xl border border-white/5 bg-[#121417] p-3 text-xs text-stone-300">
+                  <div className="rounded-xl border border-white/5 bg-[#14132F] p-3 text-xs text-stone-300">
                     <div className="flex items-center gap-1.5 font-semibold text-amber-300 mb-1">
                       <Package className="h-3.5 w-3.5" /> Event Services
                     </div>
@@ -174,7 +174,7 @@ export function MyBookingsPage() {
                 )}
 
                 {(b.custom_requirements || b.quote_reason) && (
-                  <div className="rounded-xl border border-white/5 bg-[#121417] p-3 text-xs text-stone-300 space-y-1">
+                  <div className="rounded-xl border border-white/5 bg-[#14132F] p-3 text-xs text-stone-300 space-y-1">
                     {b.custom_requirements && (
                       <div><strong className="text-stone-400">Your Requirements:</strong> {b.custom_requirements}</div>
                     )}
