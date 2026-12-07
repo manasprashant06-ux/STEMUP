@@ -179,7 +179,7 @@ export function BookSeatPage() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="min-w-0 space-y-6 lg:col-span-8">
           {/* Date, Time & Duration Controls */}
-          <div className="rounded-2xl border border-white/10 bg-[#171638] p-5 space-y-4">
+          <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-stone-400">
@@ -189,7 +189,7 @@ export function BookSeatPage() {
                   type="date"
                   value={dateStr}
                   onChange={(e) => setDateStr(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -200,7 +200,7 @@ export function BookSeatPage() {
                 <select
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
                 >
                   {['07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'].map(
                     (t) => (
@@ -214,7 +214,7 @@ export function BookSeatPage() {
 
               <div>
                 <label className="text-xs font-medium text-stone-400">Session Ends</label>
-                <div className="mt-1.5 rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 font-mono text-sm text-wood-300">
+                <div className="mt-1.5 rounded-xl border border-white/10 bg-[#111214] px-3 py-2 font-mono text-sm text-wood-300">
                   {endTime} IST
                 </div>
               </div>
@@ -231,7 +231,7 @@ export function BookSeatPage() {
                     className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                       durationKey === opt.key
                         ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                        : 'border-white/10 bg-[#11112B] text-stone-300 hover:border-white/25'
+                        : 'border-white/10 bg-[#111214] text-stone-300 hover:border-white/25'
                     }`}
                   >
                     {opt.label}
@@ -243,7 +243,7 @@ export function BookSeatPage() {
 
           {/* 48-Seat Interactive Map */}
           {loading || !availability ? (
-            <div className="rounded-2xl border border-white/10 bg-[#171638] p-12 text-center text-sm text-stone-400">
+            <div className="rounded-2xl border border-white/10 bg-[#17191D] p-12 text-center text-sm text-stone-400">
               Loading real-time 48-seat availability...
             </div>
           ) : (
@@ -257,7 +257,7 @@ export function BookSeatPage() {
           )}
 
           {/* Optional veg lunch & hi-tea add-on */}
-          <div className="rounded-2xl border border-white/10 bg-[#171638] p-5">
+          <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-stone-100">
@@ -272,7 +272,7 @@ export function BookSeatPage() {
                   type="time"
                   value={servingTime}
                   onChange={(e) => setServingTime(e.target.value)}
-                  className="rounded-lg border border-white/10 bg-[#11112B] px-2.5 py-1 text-stone-200"
+                  className="rounded-lg border border-white/10 bg-[#111214] px-2.5 py-1 text-stone-200"
                 />
               </div>
             </div>
@@ -283,7 +283,7 @@ export function BookSeatPage() {
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#14132F] p-3"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#121417] p-3"
                   >
                     <div>
                       <div className="text-sm font-medium text-stone-100">{item.name}</div>
@@ -324,7 +324,7 @@ export function BookSeatPage() {
 
         {/* Sticky Checkout Summary */}
         <div className="min-w-0 lg:col-span-4">
-          <div className="sticky top-28 rounded-2xl border border-white/10 bg-[#171638] p-6 space-y-5">
+          <div className="sticky top-28 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-5">
             <h2 className="font-display text-xl font-bold text-stone-100">Reservation Summary</h2>
 
             <div className="space-y-2.5 text-sm border-b border-white/10 pb-4">
@@ -356,11 +356,11 @@ export function BookSeatPage() {
               <input
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
               />
             </div>
 
-            <div className="space-y-2 rounded-xl bg-[#11112B] p-4 text-sm">
+            <div className="space-y-2 rounded-xl bg-[#111214] p-4 text-sm">
               <div className="flex justify-between text-stone-300">
                 <span>Seat Subtotal</span>
                 <span>₹{roomTotal}</span>

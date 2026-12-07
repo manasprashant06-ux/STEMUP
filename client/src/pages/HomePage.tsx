@@ -120,7 +120,7 @@ export function HomePage() {
   return (
     <div className="space-y-20 pb-20">
       {/* Hero: event booking first */}
-      <section className="relative overflow-hidden border-b border-white/10 bg-[#14132F]">
+      <section className="relative overflow-hidden border-b border-white/10 bg-[#131519]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(200,138,75,0.16),transparent_48%)]" />
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
           <div className="lg:col-span-6 space-y-6 relative z-10">
@@ -150,7 +150,7 @@ export function HomePage() {
               </Link>
               <Link
                 to="/events?tab=host"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#1B1A3E] px-5 py-3.5 text-sm font-semibold text-stone-100 hover:border-wood-400/60 transition"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#1B1E24] px-5 py-3.5 text-sm font-semibold text-stone-100 hover:border-wood-400/60 transition"
               >
                 <Sparkles className="h-4 w-4 text-wood-400" />
                 Host a Weekend Event
@@ -171,7 +171,7 @@ export function HomePage() {
 
             {/* Quick facts */}
             <div className="grid grid-cols-3 gap-3 pt-2 max-w-lg">
-              <div className="rounded-xl border border-white/10 bg-[#1A193C] p-3">
+              <div className="rounded-xl border border-white/10 bg-[#191B20] p-3">
                 <div className="text-xs text-stone-400">Event Capacity</div>
                 <div className="font-display text-2xl font-bold text-stone-100">48</div>
                 <div className="text-[11px] text-stone-500">Seats, classroom style</div>
@@ -193,13 +193,13 @@ export function HomePage() {
 
           {/* Room showcase */}
           <div className="lg:col-span-6 space-y-3 relative z-10">
-            <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-[#1B1A3E] shadow-2xl">
+            <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-[#1A1C20] shadow-2xl">
               <img
                 src="/images/room-hero.jpg"
-                alt="LOCAL HOST's 48-seat room: wooden desks in rows of three on each side of a centre aisle, ergonomic chairs, air conditioning, and a front display"
+                alt="StemUp's 48-seat room: wooden desks in rows of three on each side of a centre aisle, ergonomic chairs, air conditioning, and a front display"
                 className="w-full h-[300px] sm:h-[360px] object-cover object-center transition duration-500 group-hover:scale-[1.02]"
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D0D22]/90 via-[#0D0D22]/45 to-transparent p-4">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D0E11]/90 via-[#0D0E11]/45 to-transparent p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-xs font-semibold text-amber-300">Actual Room Photograph</div>
@@ -207,14 +207,14 @@ export function HomePage() {
                       8 rows · 3 seats either side of the aisle · Front display · Central A/C
                     </div>
                   </div>
-                  <span className="rounded-full border border-white/15 bg-[#11112B]/80 px-2.5 py-1 text-[11px] font-medium text-stone-200 backdrop-blur-sm">
+                  <span className="rounded-full border border-white/15 bg-[#111214]/80 px-2.5 py-1 text-[11px] font-medium text-stone-200 backdrop-blur-sm">
                     1 Room · 48 Seats
                   </span>
                 </div>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="overflow-hidden rounded-xl border border-white/10 bg-[#1B1A3E]">
+              <div className="overflow-hidden rounded-xl border border-white/10 bg-[#1A1C20]">
                 <img
                   src="/images/room-workstations.svg"
                   alt="Wooden desk with power and Ethernet at every seat"
@@ -222,7 +222,7 @@ export function HomePage() {
                 />
                 <div className="px-3 py-2 text-xs text-stone-300">Power &amp; Ethernet at all 48 seats</div>
               </div>
-              <div className="overflow-hidden rounded-xl border border-white/10 bg-[#1B1A3E]">
+              <div className="overflow-hidden rounded-xl border border-white/10 bg-[#1A1C20]">
                 <img src="/images/karnataka-food.svg" alt="Pure veg lunch and hi-tea for events" className="h-32 w-full object-cover" />
                 <div className="px-3 py-2 text-xs text-stone-300">Veg lunch &amp; hi-tea for your guests</div>
               </div>
@@ -242,7 +242,7 @@ export function HomePage() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          <div className="rounded-2xl border border-amber-500/40 bg-[#1A1640] p-6 flex flex-col justify-between ring-1 ring-amber-500/20">
+          <div className="rounded-2xl border border-amber-500/40 bg-[#1A1712] p-6 flex flex-col justify-between ring-1 ring-amber-500/20">
             <div>
               <div className="flex items-center justify-between">
                 <div className="inline-flex rounded-xl bg-amber-500/15 p-2.5 text-amber-300">
@@ -274,7 +274,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#171638] p-6 flex flex-col justify-between">
+          <div className="rounded-2xl border border-white/10 bg-[#17191D] p-6 flex flex-col justify-between">
             <div>
               <div className="inline-flex rounded-xl bg-wood-500/15 p-2.5 text-wood-300">
                 <Sparkles className="h-5 w-5" />
@@ -303,7 +303,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#171638] p-6 flex flex-col justify-between">
+          <div className="rounded-2xl border border-white/10 bg-[#17191D] p-6 flex flex-col justify-between">
             <div>
               <div className="inline-flex rounded-xl bg-sky-500/15 p-2.5 text-sky-300">
                 <Calendar className="h-5 w-5" />
@@ -336,7 +336,7 @@ export function HomePage() {
 
       {/* Event services */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="rounded-3xl border border-white/10 bg-[#151433] p-6 sm:p-10">
+        <div className="rounded-3xl border border-white/10 bg-[#15171B] p-6 sm:p-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">Event Services</span>
@@ -356,7 +356,7 @@ export function HomePage() {
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {serviceTiles.map(({ icon: Icon, title, desc, from, tone }) => (
-              <div key={title} className="flex flex-col rounded-2xl border border-white/10 bg-[#1B1A3E] p-5">
+              <div key={title} className="flex flex-col rounded-2xl border border-white/10 bg-[#1A1C21] p-5">
                 <Icon className={`h-5 w-5 ${tone}`} />
                 <h3 className="mt-3 font-display text-base font-semibold text-stone-100">{title}</h3>
                 <p className="mt-1 flex-1 text-xs text-stone-400 leading-relaxed">{desc}</p>
@@ -385,7 +385,7 @@ export function HomePage() {
                 { icon: Trophy, title: 'Hackathons & team work', desc: 'Book seats together: each desk seats a team of three' },
                 { icon: GraduationCap, title: 'Study for exams', desc: 'A calm desk for GATE, CAT, UPSC, or semester prep' },
               ].map(({ icon: Icon, title, desc }) => (
-                <div key={title} className="rounded-xl border border-white/10 bg-[#171638] p-4">
+                <div key={title} className="rounded-xl border border-white/10 bg-[#17191D] p-4">
                   <Icon className="h-4 w-4 text-sky-400" />
                   <div className="mt-2 text-sm font-semibold text-stone-100">{title}</div>
                   <div className="mt-0.5 text-xs text-stone-400">{desc}</div>
@@ -394,7 +394,7 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#171638] p-6">
+          <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#17191D] p-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4">
                 <div className="font-display text-sm font-bold text-rose-200">Working from a café</div>
@@ -414,7 +414,7 @@ export function HomePage() {
                 </ul>
               </div>
               <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
-                <div className="font-display text-sm font-bold text-emerald-200">A desk at LOCAL HOST</div>
+                <div className="font-display text-sm font-bold text-emerald-200">A desk at StemUp</div>
                 <ul className="mt-3 space-y-2 text-xs text-stone-300">
                   {[
                     `Pay only for your seat: from ${inr(seatHourly)}/hr`,
@@ -446,7 +446,7 @@ export function HomePage() {
 
       {/* Facilities & Amenities */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="rounded-3xl border border-white/10 bg-[#151433] p-6 sm:p-10">
+        <div className="rounded-3xl border border-white/10 bg-[#15171B] p-6 sm:p-10">
           <div className="max-w-2xl">
             <span className="text-xs font-semibold uppercase tracking-widest text-wood-400">Infrastructure</span>
             <h2 className="mt-1 font-display text-3xl font-bold text-stone-100">Ready for Presentations, Built for Focus</h2>
@@ -464,7 +464,7 @@ export function HomePage() {
               { icon: Wifi, title: 'Dual-ISP Fiber Wi-Fi', desc: 'Reliable bandwidth for workshops and live coding' },
               { icon: Wind, title: 'Fully Air-Conditioned', desc: 'Quiet, comfortable climate control throughout the day' },
             ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="rounded-2xl border border-white/10 bg-[#1B1A3E] p-5">
+              <div key={title} className="rounded-2xl border border-white/10 bg-[#1A1C21] p-5">
                 <Icon className="h-5 w-5 text-wood-400" />
                 <h3 className="mt-3 font-display text-base font-semibold text-stone-100">{title}</h3>
                 <p className="mt-1 text-xs text-stone-400 leading-relaxed">{desc}</p>
@@ -476,10 +476,10 @@ export function HomePage() {
 
       {/* Upcoming events */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="rounded-2xl border border-white/10 bg-[#171638] p-6">
+        <div className="rounded-2xl border border-white/10 bg-[#17191D] p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">At LOCAL HOST</span>
+              <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">At StemUp</span>
               <h2 className="font-display text-2xl font-bold text-stone-100">Upcoming Events</h2>
             </div>
             <div className="flex items-center gap-4">
@@ -497,7 +497,7 @@ export function HomePage() {
               <p className="text-sm text-stone-400">No upcoming published events yet. Host yours this weekend!</p>
             ) : (
               events.map((ev) => (
-                <div key={ev.booking_id} className="rounded-xl border border-white/10 bg-[#14132F] p-4">
+                <div key={ev.booking_id} className="rounded-xl border border-white/10 bg-[#121417] p-4">
                   <div className="flex items-center justify-between gap-2 text-xs text-wood-300">
                     <span className="rounded-full bg-wood-500/15 px-2.5 py-0.5 font-medium">{ev.category}</span>
                     <span>{ev.public_capacity - ev.registered_count} spots left</span>
@@ -522,7 +522,7 @@ export function HomePage() {
 
       {/* Location & Single-Room Notice */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-6 rounded-3xl border border-white/10 bg-[#171638] p-6 sm:p-8 lg:grid-cols-12 items-center">
+        <div className="grid gap-6 rounded-3xl border border-white/10 bg-[#17191D] p-6 sm:p-8 lg:grid-cols-12 items-center">
           <div className="lg:col-span-7 space-y-3">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-wood-400">
               <MapPin className="h-4 w-4" /> Jayanagar 4th Block, Bengaluru
@@ -543,14 +543,14 @@ export function HomePage() {
               </a>
               <span className="inline-flex items-center gap-1.5 text-xs text-stone-400">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                Booking applies strictly to LOCAL HOST’s designated 48-seat room
+                Booking applies strictly to StemUp’s designated 48-seat room
               </span>
             </div>
           </div>
-          <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#11112B] p-5 text-xs space-y-2.5 text-stone-300">
+          <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#111214] p-5 text-xs space-y-2.5 text-stone-300">
             <div className="font-display text-sm font-semibold text-stone-100">Quick Directions &amp; Check-In</div>
             <p>• Enter Achyuta Nilaya (705, 34th Cross Rd) and take the stairs or lift to the 2nd Floor.</p>
-            <p>• Show your digital LOCAL HOST Booking Pass (PASS-SU-...) at the room entrance.</p>
+            <p>• Show your digital StemUp Booking Pass (PASS-SU-...) at the room entrance.</p>
             <p>• Event services are set up before your start time; veg lunch and hi-tea are served at your chosen time.</p>
           </div>
         </div>
