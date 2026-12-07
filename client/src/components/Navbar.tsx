@@ -28,9 +28,9 @@ export function Navbar() {
   const navItems = isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#11112B]/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#111214]/90 backdrop-blur-xl">
       {/* Single designated room clarity strip */}
-      <div className="border-b border-white/5 bg-[#151433] px-4 py-1.5 text-xs text-stone-400">
+      <div className="border-b border-white/5 bg-[#16181C] px-4 py-1.5 text-xs text-stone-400">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
@@ -60,12 +60,9 @@ export function Navbar() {
       </div>
 
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to={isAdmin ? '/admin' : '/'} className="flex shrink-0 items-center gap-3" aria-label="LOCAL HOST home">
-          <span className="flex items-center rounded-xl bg-white px-2.5 py-1 shadow-lg shadow-violet-900/30 ring-1 ring-white/20">
-            <img src="/stemup-logo-wordmark.png" alt="LOCAL HOST logo" className="h-9 w-auto" />
-          </span>
-          <span className="font-display text-base font-extrabold tracking-wide text-white">
-            LOCAL <span className="text-violet-300">HOST</span>
+        <Link to={isAdmin ? '/admin' : '/'} className="flex shrink-0 items-center gap-3" aria-label="Stemup home">
+          <span className="flex items-center rounded-xl bg-white px-2.5 py-1 shadow-lg shadow-black/20">
+            <img src="/stemup-logo-wordmark.png" alt="Stemup" className="h-9 w-auto" />
           </span>
           <span className="hidden sm:block text-[10px] uppercase leading-tight tracking-[0.18em] text-stone-400">
             Smart Room
@@ -98,7 +95,7 @@ export function Navbar() {
           {user ? (
             <Link
               to="/profile"
-              className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-[#1B1A3E] px-3 py-1.5 text-xs hover:border-wood-400/50 transition"
+              className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-[#1A1C20] px-3 py-1.5 text-xs hover:border-wood-400/50 transition"
             >
               <span className="h-2 w-2 rounded-full bg-amber-400" />
               <span className="font-medium text-stone-200 max-w-[120px] truncate">{user.fullName}</span>
@@ -125,7 +122,7 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-white/10 bg-[#151433] px-4 py-3 lg:hidden">
+        <div className="border-t border-white/10 bg-[#15171B] px-4 py-3 lg:hidden">
           <div className="grid grid-cols-2 gap-2">
             {navItems.map(({ to, label, icon: Icon }) => (
               <NavLink

@@ -51,7 +51,7 @@ function ChatbotPanel() {
     {
       id: 'welcome',
       sender: 'bot',
-      text: 'Hi! I am the LOCAL HOST Assistant. Ask me about booking the room for your event, event services (lighting, special chairs, flowers, smart board, veg lunch, hi-tea), single-seat bookings, or the Virtual Tour.',
+      text: 'Hi! I am the StemUp Assistant. Ask me about booking the room for your event, event services (lighting, special chairs, flowers, smart board, veg lunch, hi-tea), single-seat bookings, or the Virtual Tour.',
       actions: [
         { label: 'Book the Room', to: '/book-room' },
         { label: 'Event Services', to: '/services' },
@@ -142,22 +142,22 @@ function ChatbotPanel() {
       {!open ? (
         <button
           onClick={() => setOpen(true)}
-          aria-label="Open LOCAL HOST Assistant"
+          aria-label="Open StemUp Assistant"
           className="flex items-center gap-2 rounded-full bg-amber-500 px-4 py-3 text-sm font-semibold text-charcoal-950 shadow-2xl shadow-amber-500/30 hover:bg-amber-400 transition"
         >
           <MessageCircle className="h-5 w-5" />
-          <span>Ask LOCAL HOST</span>
+          <span>Ask StemUp</span>
         </button>
       ) : (
-        <div className="flex h-[540px] w-[350px] sm:w-[400px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#151433] shadow-2xl">
+        <div className="flex h-[540px] w-[350px] sm:w-[400px] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#15171B] shadow-2xl">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/10 bg-[#1B1A3E] px-4 py-3">
+          <div className="flex items-center justify-between border-b border-white/10 bg-[#1B1E24] px-4 py-3">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
                 {geminiReady ? <Sparkles className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
               </div>
               <div>
-                <div className="font-display text-sm font-bold text-stone-100">LOCAL HOST AI Assistant</div>
+                <div className="font-display text-sm font-bold text-stone-100">StemUp AI Assistant</div>
                 <div className="text-[11px] text-emerald-300">
                   {geminiReady ? `Gemini (${modelName})` : 'Smart Search (Ready for Gemini key)'}
                 </div>
@@ -173,7 +173,7 @@ function ChatbotPanel() {
           </div>
 
           {/* Quick Starter Chips */}
-          <div className="flex gap-1.5 overflow-x-auto border-b border-white/5 bg-[#14132F] px-3 py-2">
+          <div className="flex gap-1.5 overflow-x-auto border-b border-white/5 bg-[#121418] px-3 py-2">
             {QUICK_PROMPTS.map((prompt) => (
               <button
                 key={prompt}
@@ -194,7 +194,7 @@ function ChatbotPanel() {
                   className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 whitespace-pre-line leading-relaxed ${
                     m.sender === 'user'
                       ? 'bg-amber-500 text-charcoal-950 font-medium'
-                      : 'border border-white/10 bg-[#1B1A3E] text-stone-200'
+                      : 'border border-white/10 bg-[#1B1E24] text-stone-200'
                   }`}
                 >
                   {m.text}
@@ -203,7 +203,7 @@ function ChatbotPanel() {
                 {m.items && m.items.length > 0 && (
                   <div className="mt-2 w-[92%] space-y-1.5">
                     {m.items.map((item) => (
-                      <div key={item.title} className="rounded-xl border border-white/10 bg-[#11112B] p-2.5">
+                      <div key={item.title} className="rounded-xl border border-white/10 bg-[#111214] p-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-stone-100">{item.title}</span>
                           {item.price && <span className="font-mono font-bold text-amber-300">{item.price}</span>}
@@ -234,9 +234,9 @@ function ChatbotPanel() {
             ))}
 
             {sending && (
-              <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[#1B1A3E] px-3.5 py-2 text-stone-300 w-fit">
+              <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[#1B1E24] px-3.5 py-2 text-stone-300 w-fit">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
-                <span>Searching LOCAL HOST...</span>
+                <span>Searching StemUp...</span>
               </div>
             )}
             <div ref={endRef} />
@@ -248,7 +248,7 @@ function ChatbotPanel() {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-center gap-2 border-t border-white/10 bg-[#11112B] p-2.5"
+            className="flex items-center gap-2 border-t border-white/10 bg-[#111214] p-2.5"
           >
             <Search className="h-4 w-4 text-stone-500 ml-1 shrink-0" />
             <input

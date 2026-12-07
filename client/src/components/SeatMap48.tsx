@@ -47,7 +47,7 @@ export function SeatMap48({
   );
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#171638] p-4 sm:p-6">
+    <div className="rounded-2xl border border-white/10 bg-[#17191D] p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-base font-semibold text-stone-100">
@@ -75,7 +75,7 @@ export function SeatMap48({
       </div>
 
       {/* Front Presentation Screen */}
-      <div className="mx-auto mb-6 max-w-md rounded-xl border border-wood-500/40 bg-[#0D0D22] py-2.5 px-4 text-center shadow-inner">
+      <div className="mx-auto mb-6 max-w-md rounded-xl border border-wood-500/40 bg-[#101216] py-2.5 px-4 text-center shadow-inner">
         <div className="flex items-center justify-center gap-2 text-xs font-medium text-wood-300">
           <Monitor className="h-4 w-4" />
           FRONT PRESENTATION DISPLAY & SPEAKER PODIUM

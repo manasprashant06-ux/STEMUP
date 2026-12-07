@@ -356,7 +356,7 @@ export function ProfilePage() {
   if (user) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#171638] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#17191D] p-6">
           <div className="flex items-center gap-4">
             {user.avatarUrl ? (
               <img
@@ -416,7 +416,7 @@ export function ProfilePage() {
           {/* Edit profile details */}
           <form
             onSubmit={handleSaveProfile}
-            className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#171638] p-6 space-y-4"
+            className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-4"
           >
             <h2 className="font-display text-lg font-bold text-stone-100">Account Profile</h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -426,7 +426,7 @@ export function ProfilePage() {
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                 />
               </div>
               <div>
@@ -436,7 +436,7 @@ export function ProfilePage() {
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
                   placeholder="Add email address"
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                 />
               </div>
               {user.role !== 'admin' && (
@@ -445,7 +445,7 @@ export function ProfilePage() {
                   <select
                     value={editRole}
                     onChange={(e) => setEditRole(e.target.value as PublicRole)}
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                   >
                     <option value="student">College Student</option>
                     <option value="professional">Young Professional</option>
@@ -460,7 +460,7 @@ export function ProfilePage() {
                   value={editOrg}
                   onChange={(e) => setEditOrg(e.target.value)}
                   placeholder="Optional"
-                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                 />
               </div>
             </div>
@@ -474,7 +474,7 @@ export function ProfilePage() {
           </form>
 
           {/* Link / Verify Mobile Number */}
-          <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#171638] p-6 space-y-4">
+          <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-4">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-stone-100">
               <PhoneCall className="h-5 w-5 text-wood-400" />
               Mobile Number Verification
@@ -496,7 +496,7 @@ export function ProfilePage() {
                   value={linkPhone}
                   onChange={(e) => setLinkPhone(e.target.value)}
                   placeholder="+91 98450 00000"
-                  className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                  className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                 />
                 {!linkOtpSent ? (
                   <button
@@ -513,7 +513,7 @@ export function ProfilePage() {
                       value={linkOtp}
                       onChange={(e) => setLinkOtp(e.target.value)}
                       placeholder={linkOtpHint ? `OTP (Demo: ${linkOtpHint})` : '6-digit OTP'}
-                      className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 font-mono text-sm text-stone-100"
+                      className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 font-mono text-sm text-stone-100"
                     />
                     <button
                       type="submit"
@@ -529,7 +529,7 @@ export function ProfilePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#171638] p-6">
+        <div className="rounded-2xl border border-white/10 bg-[#17191D] p-6">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold text-stone-100 mb-4">
             <Bell className="h-5 w-5 text-amber-400" />
             Notifications & Booking Updates
@@ -539,7 +539,7 @@ export function ProfilePage() {
           ) : (
             <div className="space-y-3">
               {notifications.map((n) => (
-                <div key={n.id} className="rounded-xl border border-white/10 bg-[#11112B] p-4">
+                <div key={n.id} className="rounded-xl border border-white/10 bg-[#111214] p-4">
                   <div className="flex justify-between text-xs text-stone-400">
                     <span className="font-semibold text-stone-200">{n.title}</span>
                     <span>{formatIstDateTime(n.created_at)}</span>
@@ -556,23 +556,23 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 grid gap-8 lg:grid-cols-12">
-      <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#171638] p-6 space-y-5">
+      <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-5">
         <div>
-          <h1 className="font-display text-2xl font-bold text-stone-100">Sign Up or Sign In to LOCAL HOST</h1>
+          <h1 className="font-display text-2xl font-bold text-stone-100">Sign Up or Sign In to StemUp</h1>
           <p className="mt-1 text-xs text-stone-400">
             Continue instantly with Google or your mobile number to book seats, institutional blocks, or weekend events.
           </p>
         </div>
 
         {/* Google Sign-Up / Sign-In Section */}
-        <div className="rounded-2xl border border-white/10 bg-[#14132F] p-4 space-y-3">
+        <div className="rounded-2xl border border-white/10 bg-[#121417] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-stone-200">Quick Sign-Up with Google</span>
             <select
               value={googleRole}
               onChange={(e) => setGoogleRole(e.target.value as PublicRole)}
               aria-label="Account role for new Google signup"
-              className="rounded-lg border border-white/10 bg-[#1B1A3E] px-2.5 py-1 text-[11px] text-stone-200"
+              className="rounded-lg border border-white/10 bg-[#1B1E24] px-2.5 py-1 text-[11px] text-stone-200"
             >
               <option value="student">Role: Student</option>
               <option value="professional">Role: Professional</option>
@@ -596,7 +596,7 @@ export function ProfilePage() {
               </button>
 
               {showDevGoogle && (
-                <div className="rounded-xl border border-wood-500/30 bg-[#18173A] p-3.5 space-y-3">
+                <div className="rounded-xl border border-wood-500/30 bg-[#181A1F] p-3.5 space-y-3">
                   <div className="flex items-center justify-between text-[11px] text-wood-300">
                     <span>Google OAuth Dev Simulator</span>
                     <span className="text-stone-400">Set GOOGLE_CLIENT_ID for live Google popup</span>
@@ -606,7 +606,7 @@ export function ProfilePage() {
                       type="button"
                       disabled={busy}
                       onClick={() => handleQuickDevGoogle('Aarav Sharma', 'aarav.sharma@gmail.com', googleRole)}
-                      className="rounded-lg border border-white/10 bg-[#11112B] px-3 py-2 text-left text-xs text-stone-200 hover:border-amber-400/50"
+                      className="rounded-lg border border-white/10 bg-[#111214] px-3 py-2 text-left text-xs text-stone-200 hover:border-amber-400/50"
                     >
                       <div className="font-semibold">Aarav Sharma</div>
                       <div className="text-[11px] text-stone-400">aarav.sharma@gmail.com</div>
@@ -615,7 +615,7 @@ export function ProfilePage() {
                       type="button"
                       disabled={busy}
                       onClick={() => handleQuickDevGoogle('Meera Nair', 'meera.nair@gmail.com', googleRole)}
-                      className="rounded-lg border border-white/10 bg-[#11112B] px-3 py-2 text-left text-xs text-stone-200 hover:border-amber-400/50"
+                      className="rounded-lg border border-white/10 bg-[#111214] px-3 py-2 text-left text-xs text-stone-200 hover:border-amber-400/50"
                     >
                       <div className="font-semibold">Meera Nair</div>
                       <div className="text-[11px] text-stone-400">meera.nair@gmail.com</div>
@@ -627,7 +627,7 @@ export function ProfilePage() {
                       placeholder="Your Full Name"
                       value={devGoogleName}
                       onChange={(e) => setDevGoogleName(e.target.value)}
-                      className="rounded-lg border border-white/10 bg-[#11112B] px-3 py-2 text-xs text-stone-100"
+                      className="rounded-lg border border-white/10 bg-[#111214] px-3 py-2 text-xs text-stone-100"
                     />
                     <input
                       required
@@ -635,7 +635,7 @@ export function ProfilePage() {
                       placeholder="yourname@gmail.com"
                       value={devGoogleEmail}
                       onChange={(e) => setDevGoogleEmail(e.target.value)}
-                      className="rounded-lg border border-white/10 bg-[#11112B] px-3 py-2 text-xs text-stone-100"
+                      className="rounded-lg border border-white/10 bg-[#111214] px-3 py-2 text-xs text-stone-100"
                     />
                     <button
                       type="submit"
@@ -657,7 +657,7 @@ export function ProfilePage() {
           <div className="h-px flex-1 bg-white/10" />
         </div>
 
-        <div className="flex gap-2 rounded-xl bg-[#11112B] p-1">
+        <div className="flex gap-2 rounded-xl bg-[#111214] p-1">
           {[
             { id: 'otp', label: 'Phone Number + OTP', icon: Smartphone },
             { id: 'email', label: 'Email Sign In', icon: Mail },
@@ -708,7 +708,7 @@ export function ProfilePage() {
                 placeholder="e.g. 9845011111 or +919845055555"
                 value={otpSent ? normalizedPhone : phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2.5 text-sm text-stone-100 disabled:opacity-70"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2.5 text-sm text-stone-100 disabled:opacity-70"
               />
             </div>
 
@@ -726,20 +726,20 @@ export function ProfilePage() {
                 {otpIsNewUser ? (
                   <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-3">
                     <div className="text-xs font-semibold text-amber-300">
-                      New mobile number — complete your LOCAL HOST sign-up
+                      New mobile number — complete your StemUp sign-up
                     </div>
                     <input
                       required
                       placeholder="Full Name *"
                       value={otpFullName}
                       onChange={(e) => setOtpFullName(e.target.value)}
-                      className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                      className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                     />
                     <div className="grid gap-2 sm:grid-cols-2">
                       <select
                         value={otpRole}
                         onChange={(e) => setOtpRole(e.target.value as PublicRole)}
-                        className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                        className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                       >
                         <option value="student">College Student</option>
                         <option value="professional">Young Professional</option>
@@ -750,7 +750,7 @@ export function ProfilePage() {
                         placeholder="College / Organization (Optional)"
                         value={otpOrgName}
                         onChange={(e) => setOtpOrgName(e.target.value)}
-                        className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                        className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                       />
                     </div>
                     <input
@@ -758,7 +758,7 @@ export function ProfilePage() {
                       placeholder="Email for invoices (Optional)"
                       value={otpEmail}
                       onChange={(e) => setOtpEmail(e.target.value)}
-                      className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+                      className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
                     />
                   </div>
                 ) : (
@@ -786,7 +786,7 @@ export function ProfilePage() {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     placeholder="Enter 6-digit code"
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2.5 font-mono text-sm tracking-widest text-stone-100"
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2.5 font-mono text-sm tracking-widest text-stone-100"
                   />
                 </div>
 
@@ -810,7 +810,7 @@ export function ProfilePage() {
               placeholder="Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2.5 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2.5 text-sm text-stone-100"
             />
             <input
               required
@@ -818,7 +818,7 @@ export function ProfilePage() {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2.5 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2.5 text-sm text-stone-100"
             />
             <button
               type="submit"
@@ -837,7 +837,7 @@ export function ProfilePage() {
               placeholder="Full Name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
             />
             <input
               required
@@ -845,18 +845,18 @@ export function ProfilePage() {
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
             />
             <input
               placeholder="Mobile Number (e.g. 9845011111)"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
             />
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as PublicRole)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
             >
               <option value="student">College Student</option>
               <option value="professional">Young Professional</option>
@@ -867,7 +867,7 @@ export function ProfilePage() {
               placeholder="College / Institution / Organization (Optional)"
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
             />
             <input
               required
@@ -875,27 +875,27 @@ export function ProfilePage() {
               placeholder="Password (min 6 chars)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
             />
             <button
               type="submit"
               disabled={busy}
               className="w-full rounded-xl bg-amber-500 py-3 text-sm font-semibold text-charcoal-950 hover:bg-amber-400"
             >
-              Create LOCAL HOST Account
+              Create StemUp Account
             </button>
           </form>
         )}
       </div>
 
       {authConfig?.demoMode && (
-      <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#171638] p-6 space-y-3 h-fit">
+      <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-3 h-fit">
         <div className="flex items-center gap-2 font-display text-lg font-bold text-stone-100">
           <ShieldCheck className="h-5 w-5 text-wood-400" />
           Instant Role Demo Access
         </div>
         <p className="text-xs text-stone-400">
-          Demo mode is on for this server. Explore LOCAL HOST as a sample Student, Professional, Institution Coordinator or Event Organizer:
+          Demo mode is on for this server. Explore StemUp as a sample Student, Professional, Institution Coordinator or Event Organizer:
         </p>
         <div className="space-y-2 pt-2">
           {[
@@ -907,7 +907,7 @@ export function ProfilePage() {
             <button
               key={item.role}
               onClick={() => quickDemoLogin(item.role as DemoRole).catch(() => undefined)}
-              className="w-full rounded-xl border border-white/10 bg-[#11112B] px-4 py-2.5 text-left text-xs font-medium text-stone-200 hover:border-amber-400/50 transition"
+              className="w-full rounded-xl border border-white/10 bg-[#111214] px-4 py-2.5 text-left text-xs font-medium text-stone-200 hover:border-amber-400/50 transition"
             >
               {item.label}
             </button>

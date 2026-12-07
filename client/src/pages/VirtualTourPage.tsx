@@ -112,7 +112,7 @@ const TOUR_STOPS: TourStop[] = [
     hotspotX: '20%',
     hotspotY: '52%',
     description:
-      'Conveniently located near Jayanagar Metro Station. Take the stairs or lift to the 2nd Floor and present your digital LOCAL HOST Pass (PASS-SU-...) at the designated 48-seat hall entrance.',
+      'Conveniently located near Jayanagar Metro Station. Take the stairs or lift to the 2nd Floor and present your digital StemUp Pass (PASS-SU-...) at the designated 48-seat hall entrance.',
     highlights: [
       'Mon–Fri: 07:00 AM – 10:00 PM (Room & Bulk Bookings)',
       'Sat–Sun: 08:00 AM – 10:00 PM (Weekend Events)',
@@ -139,7 +139,7 @@ export function VirtualTourPage() {
             <Eye className="h-3.5 w-3.5" /> Interactive Room &amp; Platform Walkthrough
           </span>
           <h1 className="mt-1 font-display text-3xl font-bold text-stone-100 sm:text-4xl">
-            LOCAL HOST Virtual Tour &amp; Navigation Guide
+            StemUp Virtual Tour &amp; Navigation Guide
           </h1>
           <p className="mt-1 text-sm text-stone-400 max-w-2xl">
             Watch the walkthrough video of our 48-seat Jayanagar room, then click any zone on the photo below to explore the podium, seating, event setup options, and jump straight to what you need.
@@ -149,7 +149,7 @@ export function VirtualTourPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={prevStop}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#171638] px-3.5 py-2 text-xs font-semibold text-stone-200 hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#17191D] px-3.5 py-2 text-xs font-semibold text-stone-200 hover:bg-white/10"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Prev Zone
           </button>
@@ -170,7 +170,7 @@ export function VirtualTourPage() {
         <div className="lg:col-span-8 overflow-hidden rounded-3xl border border-white/15 bg-black">
           <video
             className="aspect-video w-full bg-black"
-            aria-label="Video walkthrough of the LOCAL HOST 48-seat room"
+            aria-label="Video walkthrough of the StemUp 48-seat room"
             controls
             playsInline
             preload="metadata"
@@ -185,7 +185,7 @@ export function VirtualTourPage() {
           </video>
         </div>
 
-        <div className="lg:col-span-4 flex flex-col justify-between rounded-3xl border border-white/10 bg-[#171638] p-6 space-y-5">
+        <div className="lg:col-span-4 flex flex-col justify-between rounded-3xl border border-white/10 bg-[#17191D] p-6 space-y-5">
           <div className="space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
               <PlayCircle className="h-3.5 w-3.5" /> Video Walkthrough
@@ -203,7 +203,7 @@ export function VirtualTourPage() {
                 'Front display for presentations and online sessions',
                 'Power, Ethernet & Wi-Fi at every seat',
               ].map((h) => (
-                <li key={h} className="flex items-start gap-2 rounded-xl bg-[#11112B] p-2.5 border border-white/5">
+                <li key={h} className="flex items-start gap-2 rounded-xl bg-[#111214] p-2.5 border border-white/5">
                   <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
                   <span>{h}</span>
                 </li>
@@ -226,13 +226,13 @@ export function VirtualTourPage() {
         <p className="text-xs text-stone-400">Click a pin on the photo to see what each part of the room offers.</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-7 relative overflow-hidden rounded-3xl border border-white/15 bg-[#151433]">
+        <div className="lg:col-span-7 relative overflow-hidden rounded-3xl border border-white/15 bg-[#15171B]">
           <img
             src={current.image}
             alt={current.title}
             className="h-[340px] sm:h-[420px] w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D22]/85 via-transparent to-[#0D0D22]/30" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0D0E11]/85 via-transparent to-[#0D0E11]/30" />
 
           {/* Interactive Hotspots */}
           {TOUR_STOPS.map((stop, idx) => {
@@ -245,7 +245,7 @@ export function VirtualTourPage() {
                 className={`-translate-x-1/2 -translate-y-1/2 absolute flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold shadow-lg transition backdrop-blur-md ${
                   isActive
                     ? 'bg-amber-500 text-charcoal-950 ring-4 ring-amber-400/30 scale-105 z-20'
-                    : 'bg-[#11112B]/85 text-stone-200 border border-white/20 hover:bg-amber-500/80 hover:text-charcoal-950 z-10'
+                    : 'bg-[#111214]/85 text-stone-200 border border-white/20 hover:bg-amber-500/80 hover:text-charcoal-950 z-10'
                 }`}
               >
                 <span className={`h-2 w-2 rounded-full ${isActive ? 'bg-charcoal-950' : 'bg-amber-400'}`} />
@@ -255,16 +255,16 @@ export function VirtualTourPage() {
           })}
 
           <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-200">
-            <span className="rounded-full bg-[#11112B]/80 px-3 py-1 border border-white/15 backdrop-blur-sm">
+            <span className="rounded-full bg-[#111214]/80 px-3 py-1 border border-white/15 backdrop-blur-sm">
               Viewing: <strong className="text-amber-300">{current.zoneLabel}</strong>
             </span>
-            <span className="rounded-full bg-[#11112B]/80 px-3 py-1 border border-white/15 backdrop-blur-sm">
+            <span className="rounded-full bg-[#111214]/80 px-3 py-1 border border-white/15 backdrop-blur-sm">
               Click any pin to explore
             </span>
           </div>
         </div>
 
-        <div className="lg:col-span-5 flex flex-col justify-between rounded-3xl border border-white/10 bg-[#171638] p-6 space-y-5">
+        <div className="lg:col-span-5 flex flex-col justify-between rounded-3xl border border-white/10 bg-[#17191D] p-6 space-y-5">
           <div className="space-y-3">
             <span className="inline-block rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
               Stop {activeIndex + 1}: {current.zoneLabel}
@@ -275,7 +275,7 @@ export function VirtualTourPage() {
 
             <ul className="space-y-2 pt-2 text-xs text-stone-300">
               {current.highlights.map((h) => (
-                <li key={h} className="flex items-start gap-2 rounded-xl bg-[#11112B] p-2.5 border border-white/5">
+                <li key={h} className="flex items-start gap-2 rounded-xl bg-[#111214] p-2.5 border border-white/5">
                   <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
                   <span>{h}</span>
                 </li>
@@ -301,7 +301,7 @@ export function VirtualTourPage() {
             className={`rounded-2xl border p-4 text-left transition ${
               idx === activeIndex
                 ? 'border-amber-400 bg-amber-500/15'
-                : 'border-white/10 bg-[#171638] hover:border-white/25'
+                : 'border-white/10 bg-[#17191D] hover:border-white/25'
             }`}
           >
             <div className="text-[11px] font-mono text-amber-300">0{idx + 1} · {stop.zoneLabel}</div>
@@ -312,7 +312,7 @@ export function VirtualTourPage() {
 
       {/* View-Only 48-Seat Room Blueprint + Quick App Navigation */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#171638] p-6 space-y-4">
+        <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#17191D] p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-lg font-bold text-stone-100">Room Blueprint (48-Seat Layout)</h3>
@@ -352,7 +352,7 @@ export function VirtualTourPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-3xl border border-white/10 bg-[#171638] p-6 space-y-4">
+        <div className="lg:col-span-5 rounded-3xl border border-white/10 bg-[#17191D] p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Compass className="h-5 w-5 text-amber-400" />
             <h3 className="font-display text-lg font-bold text-stone-100">Where Would You Like to Go?</h3>
@@ -370,7 +370,7 @@ export function VirtualTourPage() {
               <Link
                 key={title}
                 to={to}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#11112B] p-3.5 hover:border-amber-400/50 transition"
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#111214] p-3.5 hover:border-amber-400/50 transition"
               >
                 <div className="flex items-start gap-3">
                   <Icon className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
@@ -384,7 +384,7 @@ export function VirtualTourPage() {
             ))}
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-[#11112B] p-3 text-[11px] text-stone-400">
+          <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-[#111214] p-3 text-[11px] text-stone-400">
             <MapPin className="h-4 w-4 text-wood-400 shrink-0 mt-0.5" />
             <span>2nd Floor, Achyuta Nilaya, 705, 34th Cross Road, 4th Block, Jayanagar, Bengaluru – 560011</span>
           </div>
