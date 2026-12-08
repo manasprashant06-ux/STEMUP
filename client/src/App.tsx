@@ -17,9 +17,9 @@ export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="flex min-h-screen flex-col bg-[#111214] text-stone-100">
+        <div className="flex min-h-screen flex-col text-stone-100">
           <Navbar />
-          <main className="flex-1">
+          <main className="flex-1 lg:pl-[248px]">
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/book-seat" element={<BookSeatPage />} />
@@ -34,7 +34,9 @@ export function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
-          <Footer />
+          <div className="lg:pl-[248px]">
+            <Footer />
+          </div>
           <ChatbotWidget />
         </div>
       </BrowserRouter>

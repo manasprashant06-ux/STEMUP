@@ -270,7 +270,7 @@ export async function generateChatReply(
   }
 
   const systemText = [
-    'You are the StemUp Booking Platform Search Assistant for a single dedicated 48-seat learning & event room in Jayanagar, Bengaluru.',
+    'You are the LocalHost Booking Platform Search Assistant for a single dedicated 48-seat learning & event room in Jayanagar, Bengaluru.',
     'Answer concisely and helpfully using ONLY the grounded facts below. Never invent prices, items, or addresses.',
     'Priority: event and full-room bookings come first; single-seat booking is the secondary offering. Lead with room/event options unless the user asks about a single seat.',
     'Room layout: 8 rows of desks (A-H), 3 seats on each side of a centre aisle (seats 1-3 | aisle | 4-6), 48 seats total.',

@@ -81,7 +81,7 @@ export function PaymentModal({ booking, onClose, onSuccess }: PaymentModalProps)
         order_id: order.gateway_order_id,
         amount: order.amountPaise,
         currency: order.currency,
-        name: 'StemUp Jayanagar',
+        name: 'LocalHost Jayanagar',
         description: `Booking ${booking.booking_code}`,
         prefill: { email: booking.user_email ?? undefined, contact: booking.user_phone ?? undefined, method },
         theme: { color: '#573A26' },
@@ -145,18 +145,18 @@ export function PaymentModal({ booking, onClose, onSuccess }: PaymentModalProps)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#181A1E] p-6 shadow-2xl">
+      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#1E2022] p-6 shadow-2xl">
         <div className="flex items-start justify-between border-b border-white/10 pb-4">
           <div>
             <span className="font-mono text-xs text-wood-300">{booking.booking_code}</span>
-            <h3 className="font-display text-xl font-bold text-stone-100">Complete StemUp Payment</h3>
+            <h3 className="font-display text-xl font-bold text-stone-100">Complete LocalHost Payment</h3>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-stone-400 hover:bg-white/10">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl border border-white/10 bg-[#121417] p-4 space-y-2 text-sm">
+        <div className="mt-4 rounded-xl border border-white/10 bg-[#131415] p-4 space-y-2 text-sm">
           <div className="flex justify-between text-stone-300">
             <span>Room / Seat Charges ({booking.seat_count} seat{booking.seat_count > 1 ? 's' : ''})</span>
             <span>₹{booking.room_subtotal_inr}</span>

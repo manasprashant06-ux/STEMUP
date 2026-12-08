@@ -352,7 +352,7 @@ export async function verifyPhoneOtpAndAuth(
 
     await createNotification(tx, {
       userId: newId,
-      title: 'Welcome to StemUp Jayanagar!',
+      title: 'Welcome to LocalHost Jayanagar!',
       message: 'Your mobile number is verified. You can now book seats, recurring room blocks, or weekend events.',
     });
 
@@ -375,7 +375,7 @@ export async function linkPhoneNumberToUser(
       [normalizedPhone, params.userId]
     );
     if (conflict.rowCount > 0) {
-      throw new AppError(409, 'PHONE_EXISTS', 'This mobile number is already linked to another StemUp account');
+      throw new AppError(409, 'PHONE_EXISTS', 'This mobile number is already linked to another LocalHost account');
     }
 
     await tx.query(
@@ -515,7 +515,7 @@ export async function authenticateWithGoogle(
 
     await createNotification(tx, {
       userId: newId,
-      title: 'Welcome to StemUp Jayanagar!',
+      title: 'Welcome to LocalHost Jayanagar!',
       message: 'Signed in with Google. You can reserve study seats, rooms, weekend events, and Karnataka meals.',
     });
 

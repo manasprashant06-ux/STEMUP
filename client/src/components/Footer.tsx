@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 
 export function Footer() {
   return (
-    <footer className="border-t border-white/10 bg-[#0D0E10] text-stone-400">
+    <footer className="border-t border-white/10 bg-[#0B0C0D] text-stone-400">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
         <div>
           <div className="font-display text-lg font-bold text-stone-100">
-            STEM<span className="text-wood-400">UP</span>
+            LOCAL<span className="text-amber-500">HOST</span>
           </div>
           <p className="mt-2 text-sm text-stone-400 leading-relaxed">
             A 48-seat event and learning room in Jayanagar for workshops, seminars, meetups, and classes, plus affordable weekday desks for students and working professionals.
@@ -44,7 +44,7 @@ export function Footer() {
               Single-Room Policy
             </div>
             <p className="mt-1">
-              Bookings grant access exclusively to StemUp’s designated 48-seat classroom/event room, not private internal office rooms.
+              Bookings grant access exclusively to LocalHost’s designated 48-seat classroom/event room, not private internal office rooms.
             </p>
           </div>
           <div className="mt-3 flex flex-wrap gap-3 text-xs">

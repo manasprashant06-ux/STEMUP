@@ -216,7 +216,7 @@ export function createAdminRouter(db: DbAdapter) {
         bookingId: req.params.id,
         actorUserId: req.user!.id,
         isAdmin: true,
-        reason: body.reason ?? 'Cancelled by StemUp Admin',
+        reason: body.reason ?? 'Cancelled by LocalHost Admin',
       });
       res.json(booking);
     } catch (err) {

@@ -23,6 +23,18 @@ function computeEndTime(startTime: string, hours: number): string {
   return `${eh}:${em}`;
 }
 
+/** Small steaming-cup mark for the food add-on card (decorative). */
+function TeaMark() {
+  return (
+    <svg viewBox="0 0 56 56" className="hidden h-12 w-12 shrink-0 sm:block" aria-hidden="true">
+      <path d="M19 14c-3 3 3 5 0 9M28 12c-3 3 3 5 0 9" fill="none" stroke="#E9E5DC" strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
+      <path d="M10 28h30v6a12 12 0 0 1-12 12h-6A12 12 0 0 1 10 34z" fill="#242628" stroke="#FFD000" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M40 30h3a5 5 0 0 1 0 10h-4" fill="none" stroke="#FFD000" strokeWidth="2" strokeLinecap="round" />
+      <path d="M13 34h24" stroke="#FFD000" strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function BookSeatPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -134,18 +146,19 @@ export function BookSeatPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">Weekday Seat Booking (Mon–Fri) · For Students &amp; Professionals</span>
-          <h1 className="mt-1 font-display text-3xl font-bold text-stone-100">A Quiet Desk to Work, Study &amp; Build</h1>
-          <p className="mt-1 max-w-2xl text-sm text-stone-400">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-500">Weekday Seat Booking (Mon–Fri) · For Students &amp; Professionals</span>
+          <h1 className="mt-2 font-display text-[30px] font-semibold leading-tight text-stone-50 sm:text-[34px]">A Quiet Desk to Work, Study &amp; Build</h1>
+          <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-stone-400">
             Work on your project, attend an online class or interview, or sit together with your hackathon team. Cafés aren't made for long hours; our desks come with power, Ethernet, Wi-Fi, and A/C from ₹99/hr. Pick your date, duration, and exact seat, and add a veg lunch or hi-tea if you like.
           </p>
         </div>
         {availability && (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-200">
-            <strong>{availability.availableCount}</strong> of <strong>48</strong> seats available for this slot
+          <div className="flex items-center gap-2.5 rounded-full border border-emerald-400/30 bg-emerald-400/[0.08] px-4 py-2 text-sm text-emerald-100">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.18)]" aria-hidden="true" />
+            <span><strong>{availability.availableCount}</strong> of <strong>48</strong> seats available for this slot</span>
           </div>
         )}
       </div>
@@ -176,31 +189,31 @@ export function BookSeatPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-7">
         <div className="min-w-0 space-y-6 lg:col-span-8">
           {/* Date, Time & Duration Controls */}
-          <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5 space-y-4">
+          <div className="space-y-5 rounded-card border border-white/[0.08] bg-gradient-to-b from-[#1A1B1D] to-[#151617] p-5 shadow-card sm:p-6">
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-stone-400">
-                  <Calendar className="h-3.5 w-3.5 text-amber-400" /> Date (IST)
+                  <Calendar className="h-3.5 w-3.5 text-amber-500" /> Date (IST)
                 </label>
                 <input
                   type="date"
                   value={dateStr}
                   onChange={(e) => setDateStr(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#101112] px-3.5 py-2.5 text-sm text-stone-100 outline-none hover:border-white/20 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
 
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-stone-400">
-                  <Clock className="h-3.5 w-3.5 text-amber-400" /> Start Time (07:00–21:00)
+                  <Clock className="h-3.5 w-3.5 text-amber-500" /> Start Time (07:00–21:00)
                 </label>
                 <select
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#101112] px-3.5 py-2.5 text-sm text-stone-100 outline-none hover:border-white/20 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 >
                   {['07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'].map(
                     (t) => (
@@ -214,7 +227,7 @@ export function BookSeatPage() {
 
               <div>
                 <label className="text-xs font-medium text-stone-400">Session Ends</label>
-                <div className="mt-1.5 rounded-xl border border-white/10 bg-[#111214] px-3 py-2 font-mono text-sm text-wood-300">
+                <div className="mt-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.05] px-3.5 py-2.5 font-mono text-sm text-amber-300">
                   {endTime} IST
                 </div>
               </div>
@@ -222,16 +235,17 @@ export function BookSeatPage() {
 
             <div>
               <label className="text-xs font-medium text-stone-400">Booking Duration</label>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 {DURATION_OPTIONS.map((opt) => (
                   <button
                     key={opt.key}
                     type="button"
                     onClick={() => setDurationKey(opt.key)}
-                    className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                    aria-pressed={durationKey === opt.key}
+                    className={`rounded-full border px-4 py-2 text-xs font-semibold ${
                       durationKey === opt.key
-                        ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                        : 'border-white/10 bg-[#111214] text-stone-300 hover:border-white/25'
+                        ? 'border-amber-500 bg-amber-500 text-charcoal-950 shadow-cta'
+                        : 'border-white/10 bg-[#101112] text-stone-300 hover:border-white/25 hover:text-stone-50'
                     }`}
                   >
                     {opt.label}
@@ -243,7 +257,7 @@ export function BookSeatPage() {
 
           {/* 48-Seat Interactive Map */}
           {loading || !availability ? (
-            <div className="rounded-2xl border border-white/10 bg-[#17191D] p-12 text-center text-sm text-stone-400">
+            <div className="rounded-card border border-white/[0.08] bg-[#171819] shadow-card p-12 text-center text-sm text-stone-400">
               Loading real-time 48-seat availability...
             </div>
           ) : (
@@ -257,14 +271,18 @@ export function BookSeatPage() {
           )}
 
           {/* Optional veg lunch & hi-tea add-on */}
-          <div className="rounded-2xl border border-white/10 bg-[#17191D] p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-stone-100">
-                  <UtensilsCrossed className="h-4 w-4 text-wood-400" />
-                  Optional Veg Lunch &amp; Hi-Tea Pre-Order
-                </h3>
-                <p className="text-xs text-stone-400">Pure veg, home-style food served at your chosen time.</p>
+          <div className="relative overflow-hidden rounded-card border border-white/[0.08] bg-gradient-to-br from-[#1E1F21] via-[#171819] to-[#151617] p-5 shadow-card sm:p-6">
+            <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-amber-500/[0.07] blur-3xl" aria-hidden="true" />
+            <div className="relative mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-4">
+                <TeaMark />
+                <div>
+                  <h3 className="flex items-center gap-2 font-display text-[17px] font-semibold text-stone-50">
+                    <UtensilsCrossed className="h-4 w-4 text-amber-500" />
+                    Optional Veg Lunch &amp; Hi-Tea Pre-Order
+                  </h3>
+                  <p className="mt-0.5 text-xs text-stone-400">Pure veg, home-style food served at your chosen time.</p>
+                </div>
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-stone-400">Serve at:</span>
@@ -272,23 +290,25 @@ export function BookSeatPage() {
                   type="time"
                   value={servingTime}
                   onChange={(e) => setServingTime(e.target.value)}
-                  className="rounded-lg border border-white/10 bg-[#111214] px-2.5 py-1 text-stone-200"
+                  className="rounded-lg border border-white/10 bg-[#101112] px-2.5 py-1.5 text-stone-200 outline-none hover:border-white/20 focus:border-amber-500"
                 />
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="relative grid gap-3 sm:grid-cols-2">
               {foodMenu.map((item) => {
                 const qty = foodQuantities[item.id] ?? 0;
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#121417] p-3"
+                    className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                      qty > 0 ? 'border-amber-500/50 bg-amber-500/[0.06]' : 'border-white/10 bg-[#131415] hover:border-white/20'
+                    }`}
                   >
                     <div>
                       <div className="text-sm font-medium text-stone-100">{item.name}</div>
                       <div className="text-xs text-stone-400">
-                        <span className="font-mono text-amber-300">₹{item.price_inr}</span> · {item.daily_remaining} left today
+                        <span className="font-mono text-amber-400">₹{item.price_inr}</span> · {item.daily_remaining} left today
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -297,7 +317,7 @@ export function BookSeatPage() {
                         onClick={() =>
                           setFoodQuantities((prev) => ({ ...prev, [item.id]: Math.max(0, (prev[item.id] ?? 0) - 1) }))
                         }
-                        className="h-7 w-7 rounded-lg border border-white/15 bg-white/5 text-sm hover:bg-white/10"
+                        className="h-8 w-8 rounded-lg border border-white/15 bg-white/5 text-sm hover:border-amber-500/60 hover:bg-amber-500/10"
                       >
                         -
                       </button>
@@ -310,7 +330,7 @@ export function BookSeatPage() {
                             [item.id]: Math.min(item.daily_remaining, (prev[item.id] ?? 0) + 1),
                           }))
                         }
-                        className="h-7 w-7 rounded-lg border border-white/15 bg-white/5 text-sm hover:bg-white/10"
+                        className="h-8 w-8 rounded-lg border border-white/15 bg-white/5 text-sm hover:border-amber-500/60 hover:bg-amber-500/10"
                       >
                         +
                       </button>
@@ -324,19 +344,22 @@ export function BookSeatPage() {
 
         {/* Sticky Checkout Summary */}
         <div className="min-w-0 lg:col-span-4">
-          <div className="sticky top-28 rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-5">
-            <h2 className="font-display text-xl font-bold text-stone-100">Reservation Summary</h2>
+          <div className="sticky top-24 space-y-5 rounded-card border border-white/[0.08] bg-gradient-to-b from-[#1C1D1F] to-[#161718] p-6 shadow-card">
+            <h2 className="flex items-center gap-2.5 font-display text-xl font-semibold text-stone-50">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500"><Calendar className="h-4 w-4" /></span>
+              Reservation Summary
+            </h2>
 
-            <div className="space-y-2.5 text-sm border-b border-white/10 pb-4">
+            <div className="space-y-3 border-b border-dashed border-white/10 pb-5 text-[13px]">
               <div className="flex justify-between text-stone-300">
                 <span>Date & Slot</span>
-                <span className="font-mono text-xs text-stone-100">
+                <span className="font-mono text-xs text-stone-50">
                   {dateStr} · {startTime}–{endTime}
                 </span>
               </div>
               <div className="flex justify-between text-stone-300">
                 <span>Selected Seats ({selectedSeatIds.length})</span>
-                <span className="font-mono text-xs text-amber-300 text-right max-w-[160px]">
+                <span className="font-mono text-xs font-semibold text-amber-400 text-right max-w-[160px]">
                   {selectedSeatIds.length === 0
                     ? 'None'
                     : selectedSeatIds
@@ -356,11 +379,11 @@ export function BookSeatPage() {
               <input
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-400"
+                className="mt-2 w-full rounded-xl border border-white/10 bg-[#101112] px-3.5 py-2.5 text-sm text-stone-100 outline-none hover:border-white/20 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
               />
             </div>
 
-            <div className="space-y-2 rounded-xl bg-[#111214] p-4 text-sm">
+            <div className="space-y-2.5 text-[13px]">
               <div className="flex justify-between text-stone-300">
                 <span>Seat Subtotal</span>
                 <span>₹{roomTotal}</span>
@@ -369,9 +392,9 @@ export function BookSeatPage() {
                 <span>Veg Lunch &amp; Hi-Tea Add-on</span>
                 <span>₹{foodTotal}</span>
               </div>
-              <div className="flex justify-between border-t border-white/10 pt-2 font-display text-lg font-bold text-amber-300">
-                <span>Total Payable</span>
-                <span>₹{grandTotal}</span>
+              <div className="!mt-4 flex items-center justify-between rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.14] to-amber-500/[0.04] px-4 py-3.5">
+                <span className="font-display text-[15px] font-semibold text-amber-300">Total Payable</span>
+                <span className="font-display text-[28px] font-bold leading-none tracking-tight text-amber-500">₹{grandTotal}</span>
               </div>
             </div>
 
@@ -386,7 +409,7 @@ export function BookSeatPage() {
               type="button"
               disabled={submitting || selectedSeatIds.length === 0}
               onClick={handleReserve}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3.5 text-sm font-semibold text-charcoal-950 hover:bg-amber-400 disabled:opacity-50 transition"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 px-4 py-4 text-[15px] font-semibold text-charcoal-950 shadow-cta hover:-translate-y-px hover:bg-amber-400 disabled:translate-y-0 disabled:bg-stone-700 disabled:text-stone-400 disabled:shadow-none"
             >
               <Sparkles className="h-4 w-4" />
               {submitting
@@ -396,8 +419,8 @@ export function BookSeatPage() {
                   : `Quick Sign-In & Pay ₹${grandTotal}`}
             </button>
 
-            <p className="flex items-start gap-1.5 text-[11px] text-stone-400 leading-relaxed">
-              <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-wood-400" />
+            <p className="flex items-start gap-1.5 text-[11.5px] leading-relaxed text-stone-500">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
               Seats are held transactionally for 15 minutes during payment. Free cancellation up to 4 hours before start.
             </p>
           </div>
