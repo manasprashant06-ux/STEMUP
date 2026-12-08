@@ -209,7 +209,7 @@ export async function registerForPublishedEvent(
         userId: params.userId,
         bookingId: ev.booking_id,
         title: `Event Pass Issued: ${ev.event_name}`,
-        message: `Ticket ${ticketCode} confirmed for StemUp Jayanagar.`,
+        message: `Ticket ${ticketCode} confirmed for LocalHost Jayanagar.`,
       });
     }
 

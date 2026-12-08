@@ -30,7 +30,7 @@ export function SeatMap48({
 
   const renderDesk = (deskSeats: SeatAvailabilityItem[]) => (
     <div className="flex-1">
-      <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
         {deskSeats.map((seat) => (
           <SeatButton
             key={seat.id}
@@ -42,41 +42,44 @@ export function SeatMap48({
         ))}
       </div>
       {/* Shared wooden desk for the three seats */}
-      <div className="mt-1 h-1.5 rounded-full bg-gradient-to-r from-wood-600/70 via-wood-500/70 to-wood-600/70" aria-hidden="true" />
+      <div className="mx-1 mt-1.5 h-[3px] rounded-full bg-gradient-to-r from-transparent via-white/15 to-transparent" aria-hidden="true" />
     </div>
   );
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#17191D] p-4 sm:p-6">
+    <div className="rounded-card border border-white/[0.08] bg-gradient-to-b from-[#1A1B1D] to-[#151617] p-4 shadow-card sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-base font-semibold text-stone-100">
+          <h3 className="font-display text-[17px] font-semibold text-stone-50">
             Interactive 48-Seat Room Map
           </h3>
-          <p className="text-xs text-stone-400">
+          <p className="mt-0.5 text-xs text-stone-500">
             8 rows of desks · 3 seats on each side of the centre aisle · power, Ethernet and Wi-Fi at every seat.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-stone-300">
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded bg-emerald-500/20 ring-1 ring-emerald-400/60" /> Available
+            <span className="h-3.5 w-3.5 rounded-[5px] border border-emerald-400/60 bg-emerald-400/15" /> Available
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded bg-amber-500 ring-1 ring-amber-300" /> Selected
+            <span className="h-3.5 w-3.5 rounded-[5px] border border-amber-300 bg-amber-500" /> Selected
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded bg-rose-500/25 ring-1 ring-rose-500/50" /> Occupied
+            <span className="seat-hatch h-3.5 w-3.5 rounded-[5px] border border-rose-400/50 bg-rose-500/20" /> Reserved
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded bg-sky-500/25 ring-1 ring-sky-400/50" /> Institutional
+            <span className="h-3.5 w-3.5 rounded-[5px] border border-dashed border-stone-400/60 bg-white/[0.06]" /> Institutional
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded-[5px] border border-white/10 bg-stone-700/60" /> Unavailable
           </span>
         </div>
       </div>
 
       {/* Front Presentation Screen */}
-      <div className="mx-auto mb-6 max-w-md rounded-xl border border-wood-500/40 bg-[#101216] py-2.5 px-4 text-center shadow-inner">
-        <div className="flex items-center justify-center gap-2 text-xs font-medium text-wood-300">
+      <div className="mx-auto mb-7 max-w-md rounded-full border border-amber-500/50 bg-amber-500/[0.06] px-4 py-2 text-center">
+        <div className="flex items-center justify-center gap-2 text-[11px] font-semibold tracking-wide text-amber-300">
           <Monitor className="h-4 w-4" />
           FRONT PRESENTATION DISPLAY & SPEAKER PODIUM
         </div>
@@ -89,7 +92,7 @@ export function SeatMap48({
         </div>
       )}
 
-      <div className="mx-auto max-w-2xl space-y-2.5 overflow-x-auto pb-2">
+      <div className="mx-auto max-w-2xl space-y-3 overflow-x-auto pb-2">
         {rows.map((row) => {
           const rowSeats = seats.filter((s) => s.rowLabel === row).sort((a, b) => a.colNumber - b.colNumber);
           const leftDesk = rowSeats.filter((s) => s.colNumber <= 3);
@@ -98,7 +101,7 @@ export function SeatMap48({
           return (
             <div key={row} className="flex min-w-[300px] items-start gap-2 sm:gap-3">
               <div className="w-5 shrink-0 pt-2.5 text-right sm:w-24 sm:pt-1.5">
-                <span className="font-mono text-xs font-semibold text-stone-300">
+                <span className="font-mono text-xs font-semibold text-stone-100">
                   <span className="sm:hidden">{row}</span>
                   <span className="hidden sm:inline">Row {row}</span>
                 </span>
@@ -109,7 +112,7 @@ export function SeatMap48({
 
               {/* Centre aisle */}
               <div className="flex w-5 shrink-0 self-stretch items-center justify-center sm:w-10" aria-hidden="true">
-                <div className="h-full w-2.5 rounded sm:w-4 bg-[repeating-linear-gradient(180deg,rgba(225,29,72,0.35)_0_6px,rgba(120,113,108,0.25)_6px_12px)]" />
+                <div className="h-full w-1 rounded-full bg-[repeating-linear-gradient(180deg,rgba(233,229,220,0.22)_0_5px,transparent_5px_11px)] sm:w-1.5" />
               </div>
 
               {renderDesk(rightDesk)}
@@ -118,10 +121,10 @@ export function SeatMap48({
         })}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3 text-[11px] text-stone-400">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-4 text-[11px] text-stone-500">
         <div className="flex items-center gap-4">
-          <span className="flex items-center gap-1"><PlugZap className="h-3.5 w-3.5 text-amber-400" /> Power at all 48 desks</span>
-          <span className="flex items-center gap-1"><Wifi className="h-3.5 w-3.5 text-sky-400" /> Ethernet + Dual-ISP Wi-Fi</span>
+          <span className="flex items-center gap-1"><PlugZap className="h-3.5 w-3.5 text-amber-500" /> Power at all 48 desks</span>
+          <span className="flex items-center gap-1"><Wifi className="h-3.5 w-3.5 text-amber-500" /> Ethernet + Dual-ISP Wi-Fi</span>
         </div>
         <span>Centre aisle separates seats 1–3 and 4–6 in every row</span>
       </div>
@@ -143,13 +146,16 @@ function SeatButton({
   const isAvailable = seat.status === 'available';
 
   let cls =
-    'border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:border-wood-400 hover:bg-wood-500/20 cursor-pointer';
+    'border-emerald-400/45 bg-emerald-400/[0.18] text-emerald-50 cursor-pointer hover:-translate-y-px hover:border-amber-400 hover:bg-amber-500/20 hover:text-amber-100';
   if (selected) {
-    cls = 'border-amber-300 bg-amber-500 text-charcoal-950 font-bold shadow-md shadow-amber-500/25 cursor-pointer';
+    cls =
+      'border-amber-300 bg-amber-500 text-charcoal-950 font-bold shadow-cta ring-2 ring-amber-500/30 cursor-pointer hover:bg-amber-400';
   } else if (seat.status === 'institutional') {
-    cls = 'border-sky-500/30 bg-sky-500/15 text-sky-300/70 cursor-not-allowed';
+    cls = 'border-dashed border-stone-400/40 bg-white/[0.05] text-stone-400 cursor-not-allowed';
+  } else if (seat.status === 'booked') {
+    cls = 'seat-hatch border-rose-400/35 bg-rose-500/[0.14] text-rose-200/60 cursor-not-allowed';
   } else if (!isAvailable) {
-    cls = 'border-rose-500/25 bg-rose-500/10 text-rose-300/50 cursor-not-allowed';
+    cls = 'border-white/10 bg-stone-700/40 text-stone-500 cursor-not-allowed';
   }
 
   return (
@@ -160,7 +166,7 @@ function SeatButton({
       aria-label={`Seat ${seat.seatCode}, ${seat.zone.replace('_', ' ')}, ${selected ? 'selected' : seat.status}`}
       aria-pressed={selected}
       title={`Seat ${seat.seatCode} (${seat.zone.replace('_', ' ')}) — ${seat.status}`}
-      className={`group relative flex h-10 items-center justify-center rounded-lg border font-mono text-xs transition ${cls}`}
+      className={`group relative flex h-10 items-center justify-center rounded-[10px] border font-mono text-xs transition ${cls}`}
     >
       <span>{seat.seatCode}</span>
     </button>

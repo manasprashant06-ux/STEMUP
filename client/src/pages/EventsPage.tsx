@@ -123,11 +123,11 @@ export function EventsPage() {
           </span>
           <h1 className="mt-1 font-display text-3xl font-bold text-stone-100">Weekend Events & Community</h1>
           <p className="mt-1 text-sm text-stone-400">
-            Discover tech talks and workshops at StemUp Jayanagar, or request the 48-seat room for your own weekend event.
+            Discover tech talks and workshops at LocalHost Jayanagar, or request the 48-seat room for your own weekend event.
           </p>
         </div>
 
-        <div className="flex rounded-xl border border-white/10 bg-[#17191D] p-1">
+        <div className="flex rounded-xl border border-white/10 bg-[#171819] p-1">
           <button
             onClick={() => setTab('discover')}
             className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
@@ -162,18 +162,18 @@ export function EventsPage() {
           {events.map((ev) => {
             const spotsLeft = Math.max(0, ev.public_capacity - ev.registered_count);
             return (
-              <div key={ev.booking_id} className="rounded-2xl border border-white/10 bg-[#17191D] p-6 flex flex-col justify-between">
+              <div key={ev.booking_id} className="rounded-card border border-white/[0.08] bg-[#171819] shadow-card p-6 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="rounded-full bg-wood-500/15 px-3 py-1 font-medium text-wood-300">
+                    <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 font-medium text-stone-200">
                       {ev.category}
                     </span>
                     <span className="font-mono text-emerald-300">{spotsLeft} / {ev.public_capacity} spots left</span>
                   </div>
-                  <h2 className="mt-3 font-display text-xl font-bold text-stone-100">{ev.event_name}</h2>
+                  <h2 className="mt-3 font-display text-xl font-semibold text-stone-50">{ev.event_name}</h2>
                   <p className="mt-2 text-sm text-stone-400 leading-relaxed">{ev.description}</p>
 
-                  <div className="mt-4 space-y-1.5 rounded-xl bg-[#111214] p-3.5 text-xs text-stone-300">
+                  <div className="mt-4 space-y-1.5 rounded-xl bg-[#101112] p-3.5 text-xs text-stone-300">
                     <div className="flex items-center gap-2">
                       <Calendar className="h-3.5 w-3.5 text-amber-400" />
                       <span>{formatIstDateTime(ev.start_at)}</span>
@@ -189,7 +189,7 @@ export function EventsPage() {
                 </div>
 
                 <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
-                  <div className="font-display text-lg font-bold text-amber-300">
+                  <div className="font-display text-lg font-semibold text-stone-50">
                     {ev.ticket_price_inr === 0 ? 'Free Entry' : `₹${ev.ticket_price_inr}`}
                   </div>
                   <button
@@ -212,7 +212,7 @@ export function EventsPage() {
           })}
         </div>
       ) : (
-        <form onSubmit={handleHostSubmit} className="mx-auto max-w-3xl rounded-2xl border border-white/10 bg-[#17191D] p-6 space-y-5">
+        <form onSubmit={handleHostSubmit} className="mx-auto max-w-3xl rounded-card border border-white/[0.08] bg-[#171819] shadow-card p-6 space-y-5">
           <div className="flex items-center gap-2 border-b border-white/10 pb-3">
             <Sparkles className="h-5 w-5 text-amber-400" />
             <h2 className="font-display text-xl font-bold text-stone-100">Request Weekend Room Rental (48 Seats)</h2>
@@ -240,7 +240,7 @@ export function EventsPage() {
                 placeholder="e.g. Bengaluru TypeScript & AI Systems Day"
                 value={eventName}
                 onChange={(e) => setEventName(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -248,7 +248,7 @@ export function EventsPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               >
                 {EVENT_CATEGORIES.map((c) => (
                   <option key={c}>{c}</option>
@@ -265,7 +265,7 @@ export function EventsPage() {
               placeholder="Share agenda, speakers, and learning outcomes..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
             />
           </div>
 
@@ -276,7 +276,7 @@ export function EventsPage() {
                 type="date"
                 value={satDate}
                 onChange={(e) => setSatDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -285,7 +285,7 @@ export function EventsPage() {
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -294,7 +294,7 @@ export function EventsPage() {
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
           </div>
@@ -306,7 +306,7 @@ export function EventsPage() {
                 required
                 value={organizerName}
                 onChange={(e) => setOrganizerName(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -315,7 +315,7 @@ export function EventsPage() {
                 required
                 value={organizerPhone}
                 onChange={(e) => setOrganizerPhone(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -326,7 +326,7 @@ export function EventsPage() {
                 max={48}
                 value={expectedAudience}
                 onChange={(e) => setExpectedAudience(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
           </div>
@@ -337,7 +337,7 @@ export function EventsPage() {
               <input
                 value={technicalRequirements}
                 onChange={(e) => setTechnicalRequirements(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
             <div>
@@ -345,7 +345,7 @@ export function EventsPage() {
               <input
                 value={foodRequirements}
                 onChange={(e) => setFoodRequirements(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
               />
             </div>
           </div>
@@ -361,14 +361,14 @@ export function EventsPage() {
 
       {rsvpEvent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <form onSubmit={handleRsvp} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#181A1E] p-6 space-y-4">
+          <form onSubmit={handleRsvp} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#1E2022] p-6 space-y-4">
             <h3 className="font-display text-lg font-bold text-stone-100">Register: {rsvpEvent.event_name}</h3>
             <input
               required
               placeholder="Full Name"
               value={rsvpForm.name}
               onChange={(e) => setRsvpForm({ ...rsvpForm, name: e.target.value })}
-              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
             />
             <input
               required
@@ -376,14 +376,14 @@ export function EventsPage() {
               placeholder="Email"
               value={rsvpForm.email}
               onChange={(e) => setRsvpForm({ ...rsvpForm, email: e.target.value })}
-              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
             />
             <input
               required
               placeholder="Mobile Number"
               value={rsvpForm.phone}
               onChange={(e) => setRsvpForm({ ...rsvpForm, phone: e.target.value })}
-              className="w-full rounded-xl border border-white/10 bg-[#111214] px-3 py-2 text-sm text-stone-100"
+              className="w-full rounded-xl border border-white/10 bg-[#101112] px-3 py-2 text-sm text-stone-100"
             />
             {error && <p className="text-xs text-rose-300">{error}</p>}
             <div className="flex gap-2">
