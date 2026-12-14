@@ -236,6 +236,9 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
 /* ── Booking panel ────────────────────────── */
 .two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
 .two > div { min-width: 0; }
+.two.booking-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.two.booking-times > div:first-child { grid-column: 1 / -1; }
+.time-help { margin: 7px 0 10px; color: #5b5143; font-size: 12px; line-height: 1.4; }
 .field select { flex: 1; min-width: 0; min-height: 52px; padding: 0 12px; border: 0; background: transparent; font: inherit; font-size: 17px; color: var(--ink); outline: none; }
 .field input[type='date'] { font-size: 17px; }
 .seg.five { grid-template-columns: repeat(5, 1fr); }
@@ -271,6 +274,7 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
   .book .sub { margin-bottom: 8px; }
   .book label { margin: 10px 0 4px; }
   .book .field input, .book .field select { min-height: 46px; }
+  .two.booking-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .book .sum { margin-top: 12px; }
   .book .err { min-height: 20px; margin: 6px 0; }
 }
