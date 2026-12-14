@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { DbAdapter } from '../db/client.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireCustomer } from '../middleware/auth.js';
 import { cancelBooking, createIndividualBooking, getBookingById, listUserBookings } from '../services/booking.js';
 import { AppError } from '../utils/errors.js';
 
@@ -29,7 +29,7 @@ export function createBookingsRouter(db: DbAdapter) {
     }
   });
 
-  router.post('/individual', requireAuth, async (req, res, next) => {
+  router.post('/individual', requireCustomer, async (req, res, next) => {
     try {
       const body = z
         .object({

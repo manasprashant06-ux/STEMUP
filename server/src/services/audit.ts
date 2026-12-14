@@ -35,13 +35,38 @@ export async function createNotification(
     userId: string;
     bookingId?: string | null;
     channel?: 'in_app' | 'email' | 'sms' | 'push';
+    audience?: 'customer' | 'admin';
     title: string;
     message: string;
   }
 ): Promise<void> {
   await db.query(
-    `INSERT INTO notifications (id, user_id, booking_id, channel, title, message)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [uuidv4(), params.userId, params.bookingId ?? null, params.channel ?? 'in_app', params.title, params.message]
+    `INSERT INTO notifications (id, user_id, booking_id, channel, audience, title, message)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [
+      uuidv4(),
+      params.userId,
+      params.bookingId ?? null,
+      params.channel ?? 'in_app',
+      params.audience ?? 'customer',
+      params.title,
+      params.message,
+    ]
   );
+}
+
+export async function notifyAdmins(
+  db: DbClient,
+  params: { bookingId?: string | null; title: string; message: string }
+): Promise<void> {
+  const admins = await db.query<{ id: string }>(`SELECT id FROM users WHERE role = 'admin'`);
+  for (const a of admins.rows) {
+    await createNotification(db, {
+      userId: a.id,
+      bookingId: params.bookingId ?? null,
+      audience: 'admin',
+      title: params.title,
+      message: params.message,
+    });
+  }
 }

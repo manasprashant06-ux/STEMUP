@@ -31,6 +31,8 @@ export interface AvailabilityResult {
   occupiedCount: number;
   isFullRoomBlocked: boolean;
   blockReason: string | null;
+  pendingHoldSeats: number;
+  pendingHoldNotice: string | null;
   blackouts: Array<{ id: string; title: string; reason: string | null; startAt: string; endAt: string }>;
   seats: SeatAvailabilityItem[];
   pricing: {
@@ -52,7 +54,7 @@ export async function getSystemSettings(db: DbClient): Promise<SystemSettings> {
     buffer_minutes: Number(map.get('buffer_minutes') ?? 0),
     cancellation_cutoff_hours: Number(map.get('cancellation_cutoff_hours') ?? 4),
     hold_expiry_minutes: Number(map.get('hold_expiry_minutes') ?? 15),
-    hold_pending_approval: Boolean(map.get('hold_pending_approval') ?? false),
+    hold_pending_approval: map.has('hold_pending_approval') ? Boolean(map.get('hold_pending_approval')) : true,
   };
 }
 
@@ -261,16 +263,24 @@ export async function getRoomAvailability(
 
   let blockReason: string | null = null;
   let isFullRoomBlocked = false;
+  const isPendingStatus = (status: string) => status === 'pending_approval' || status === 'requested';
 
   if (blackoutsRes.rowCount > 0) {
     isFullRoomBlocked = true;
     blockReason = `Blocked by Admin: ${blackoutsRes.rows[0].title}`;
   } else if (fullRoomBooking) {
     isFullRoomBlocked = true;
-    blockReason =
-      fullRoomBooking.booking_type === 'weekend_event'
-        ? 'Full room reserved for a Weekend Event'
-        : 'Full room reserved for an Institutional Session';
+    if (isPendingStatus(fullRoomBooking.status)) {
+      blockReason =
+        fullRoomBooking.booking_type === 'weekend_event'
+          ? 'The room has been booked for an event and is in the approval stage. If not approved, bookings will be opened. Please try again after 45 mins or 1 hour.'
+          : 'The room has been booked by an organisation and is in the approval stage. If not approved, bookings will be opened. Please try again after 45 mins or 1 hour.';
+    } else {
+      blockReason =
+        fullRoomBooking.booking_type === 'weekend_event'
+          ? 'Full room reserved for a Weekend Event'
+          : 'Full room reserved for an Institutional Session';
+    }
   }
 
   const seats: SeatAvailabilityItem[] = seatsRes.rows.map((s) => {
@@ -333,6 +343,25 @@ export async function getRoomAvailability(
   const occupiedCount = isFullRoomBlocked ? 48 : Math.min(48, Math.max(seatedCount, unseatedReserved));
   const availableCount = Math.max(0, 48 - occupiedCount);
 
+  const pendingBulkSeats = isFullRoomBlocked
+    ? 0
+    : Math.min(
+        occupiedCount,
+        overlapBookingsRes.rows
+          .filter((b) => isPendingStatus(b.status) && (b.booking_type.startsWith('institutional') || b.booking_type === 'weekend_event'))
+          .reduce((acc, b) => acc + b.seat_count, 0)
+      );
+  const pendingHoldSeats = isFullRoomBlocked && fullRoomBooking && isPendingStatus(fullRoomBooking.status) ? 48 : pendingBulkSeats;
+  let pendingHoldNotice: string | null = null;
+  if (isFullRoomBlocked && fullRoomBooking && isPendingStatus(fullRoomBooking.status)) {
+    pendingHoldNotice = blockReason;
+  } else if (pendingBulkSeats > 0) {
+    pendingHoldNotice =
+      availableCount === 0
+        ? 'All seats are booked (including seats reserved by an organisation in the approval stage). If not approved, bookings will be opened. Please try again after 45 mins or 1 hour.'
+        : `${pendingBulkSeats} ${pendingBulkSeats === 1 ? 'seat has' : 'seats have'} been booked by an organisation and ${pendingBulkSeats === 1 ? 'is' : 'are'} in the approval stage. If not approved, bookings for those seats will be opened. Please try again after 45 mins or 1 hour.`;
+  }
+
   const durationMinutes = Math.max(60, Math.round((endAt.getTime() - startAt.getTime()) / 60000));
   const pricing = await calculateIndividualSeatPrice(db, durationMinutes, options?.durationType);
 
@@ -344,6 +373,8 @@ export async function getRoomAvailability(
     occupiedCount,
     isFullRoomBlocked,
     blockReason,
+    pendingHoldSeats,
+    pendingHoldNotice,
     blackouts: blackoutsRes.rows.map((b) => ({
       id: b.id,
       title: b.title,
@@ -416,7 +447,9 @@ export async function assertSeatsAvailableInTx(
         throw new AppError(
           409,
           'SEAT_ALREADY_BOOKED',
-          `Seat ${seat.seatCode} is already ${seat.status} for this window`
+          seat.status === 'institutional'
+            ? `Seat ${seat.seatCode} is booked by an organisation (if in approval stage, please try again after 45 mins or 1 hour).`
+            : `Seat ${seat.seatCode} is already ${seat.status} for this window`
         );
       }
     }

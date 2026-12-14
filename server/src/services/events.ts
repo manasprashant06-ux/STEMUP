@@ -28,6 +28,7 @@ export async function createWeekendEventRequest(
     technicalRequirements?: string;
     foodRequirements?: string;
     ticketPriceInr?: number;
+    isPublished?: boolean;
   }
 ) {
   if (params.expectedAudience < 1 || params.expectedAudience > 48) {
@@ -51,7 +52,7 @@ export async function createWeekendEventRequest(
     await validateWindowAgainstRoomRules(tx, startAt, endAt, 'weekend_event', settings);
 
     // Check full-room availability immediately so conflicting event requests are caught early
-    await assertSeatsAvailableInTx(tx, {
+    const assignedSeatIds = await assertSeatsAvailableInTx(tx, {
       startAt,
       endAt,
       seatCount: 48,
@@ -95,12 +96,18 @@ export async function createWeekendEventRequest(
       ]
     );
 
+    if (settings.hold_pending_approval) {
+      for (const sid of assignedSeatIds) {
+        await tx.query(`INSERT INTO booking_seats (booking_id, seat_id) VALUES ($1, $2)`, [bookingId, sid]);
+      }
+    }
+
     await tx.query(
       `INSERT INTO event_details (
         booking_id, event_name, category, description, organizer_name, organizer_phone, organizer_email,
         expected_audience, seating_requirements, technical_requirements, food_requirements,
         is_published, ticket_price_inr, public_capacity
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, FALSE, $12, $8)`,
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $8)`,
       [
         bookingId,
         params.eventName,
@@ -113,6 +120,7 @@ export async function createWeekendEventRequest(
         params.seatingRequirements ?? '48-seat classroom / seminar setup',
         params.technicalRequirements ?? 'Presentation display & Wi-Fi',
         params.foodRequirements ?? null,
+        Boolean(params.isPublished),
         params.ticketPriceInr ?? 0,
       ]
     );
@@ -143,7 +151,7 @@ export async function listPublishedEvents(db: DbClient) {
        ed.event_name, ed.category, ed.description, ed.organizer_name,
        ed.expected_audience, ed.seating_requirements, ed.technical_requirements,
        ed.food_requirements, ed.ticket_price_inr, ed.public_capacity,
-       COALESCE(COUNT(er.id) FILTER (WHERE er.status <> 'cancelled'), 0)::int AS registered_count
+       COALESCE(SUM(er.quantity) FILTER (WHERE er.status <> 'cancelled'), 0)::int AS registered_count
      FROM bookings b
      JOIN event_details ed ON ed.booking_id = b.id
      LEFT JOIN event_registrations er ON er.event_booking_id = b.id
@@ -162,8 +170,10 @@ export async function registerForPublishedEvent(
     attendeeName: string;
     attendeeEmail: string;
     attendeePhone: string;
+    quantity?: number;
   }
 ) {
+  const qty = Math.max(1, Math.min(10, Number(params.quantity ?? 1)));
   return db.withTransaction(async (tx) => {
     const evRes = await tx.query<{
       booking_id: string;
@@ -188,20 +198,20 @@ export async function registerForPublishedEvent(
     }
 
     const countRes = await tx.query<{ cnt: number }>(
-      `SELECT COUNT(*)::int AS cnt FROM event_registrations WHERE event_booking_id = $1 AND status <> 'cancelled'`,
+      `SELECT COALESCE(SUM(quantity), 0)::int AS cnt FROM event_registrations WHERE event_booking_id = $1 AND status <> 'cancelled'`,
       [ev.booking_id]
     );
-    if (countRes.rows[0].cnt >= ev.public_capacity) {
-      throw new AppError(409, 'EVENT_FULL', 'This event has reached full 48-seat capacity');
+    if (countRes.rows[0].cnt + qty > ev.public_capacity) {
+      throw new AppError(409, 'EVENT_FULL', 'This event has reached full capacity');
     }
 
     const regId = uuidv4();
     const ticketCode = `EVT-${Math.floor(100000 + Math.random() * 900000)}`;
 
     await tx.query(
-      `INSERT INTO event_registrations (id, event_booking_id, user_id, attendee_name, attendee_email, attendee_phone, ticket_code)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [regId, ev.booking_id, params.userId ?? null, params.attendeeName, params.attendeeEmail, params.attendeePhone, ticketCode]
+      `INSERT INTO event_registrations (id, event_booking_id, user_id, attendee_name, attendee_email, attendee_phone, ticket_code, quantity)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [regId, ev.booking_id, params.userId ?? null, params.attendeeName, params.attendeeEmail, params.attendeePhone, ticketCode, qty]
     );
 
     if (params.userId) {
@@ -209,7 +219,7 @@ export async function registerForPublishedEvent(
         userId: params.userId,
         bookingId: ev.booking_id,
         title: `Event Pass Issued: ${ev.event_name}`,
-        message: `Ticket ${ticketCode} confirmed for LocalHost Jayanagar.`,
+        message: `Ticket ${ticketCode} confirmed for StemUp Jayanagar.`,
       });
     }
 

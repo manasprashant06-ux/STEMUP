@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { DbAdapter } from '../db/client.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireCustomer } from '../middleware/auth.js';
 import { checkInstitutionalConflicts, createInstitutionalRequest } from '../services/institutional.js';
 
 export function createInstitutionalRouter(db: DbAdapter) {
@@ -29,7 +29,7 @@ export function createInstitutionalRouter(db: DbAdapter) {
     }
   });
 
-  router.post('/requests', requireAuth, async (req, res, next) => {
+  router.post('/requests', requireCustomer, async (req, res, next) => {
     try {
       const body = z
         .object({

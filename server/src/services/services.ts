@@ -44,9 +44,10 @@ export async function createServiceOrderInTx(
       id: string;
       name: string;
       price_inr: number;
+      unit_label: string;
       max_quantity: number;
       is_available: boolean;
-    }>(`SELECT id, name, price_inr, max_quantity, is_available FROM service_items WHERE id = $1`, [
+    }>(`SELECT id, name, price_inr, unit_label, max_quantity, is_available FROM service_items WHERE id = $1`, [
       line.serviceItemId,
     ]);
 
@@ -65,13 +66,28 @@ export async function createServiceOrderInTx(
       );
     }
 
-    const lineTotal = item.price_inr * line.quantity;
+    let unitPrice = item.price_inr;
+    if (item.unit_label === 'per hour') {
+      const bTime = await tx.query<{ start_at: string; end_at: string }>(
+        `SELECT start_at, end_at FROM bookings WHERE id = $1`,
+        [params.bookingId]
+      );
+      if (bTime.rowCount > 0) {
+        const hrs = Math.max(
+          1,
+          Math.round((new Date(bTime.rows[0].end_at).getTime() - new Date(bTime.rows[0].start_at).getTime()) / 3600000)
+        );
+        unitPrice = item.price_inr * hrs;
+      }
+    }
+
+    const lineTotal = unitPrice * line.quantity;
     totalInr += lineTotal;
 
     await tx.query(
       `INSERT INTO service_order_items (id, service_order_id, service_item_id, quantity, unit_price_inr, line_total_inr)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [uuidv4(), orderId, item.id, line.quantity, item.price_inr, lineTotal]
+      [uuidv4(), orderId, item.id, line.quantity, unitPrice, lineTotal]
     );
   }
 
