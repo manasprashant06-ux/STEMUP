@@ -160,6 +160,11 @@ describe('StemUp Smart Room Booking Platform — 16 Mandatory Scenarios', () => 
 
     const statuses = [r1.status, r2.status].sort();
     expect(statuses).toEqual([201, 409]);
+
+    // The loser gets a clear, actionable message instead of a raw database conflict.
+    const loser = r1.status === 409 ? r1 : r2;
+    expect(['SEAT_ALREADY_BOOKED', 'CAPACITY_EXCEEDED']).toContain(loser.body.error.code);
+    expect(loser.body.error.message).toMatch(/try another|try again/i);
   });
 
   it('TC-05: Institutional booking for 20 seats locks 20 seats after approval, leaving 28 for individuals', async () => {
