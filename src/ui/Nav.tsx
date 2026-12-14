@@ -55,7 +55,7 @@ export function Nav() {
           )}
           <Link to={isAdmin ? '/admin' : '/'} className="wordmark" aria-label={isAdmin ? 'LocalHost admin dashboard' : 'LocalHost home'}>
             LocalHost
-            <span className="tag">{isAdmin ? 'admin' : 'jayanagar'}</span>
+            <span className="tag">{isAdmin ? 'admin' : 'Jayanagar'}</span>
           </Link>
         </div>
 

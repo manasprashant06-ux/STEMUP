@@ -93,6 +93,7 @@ export function Book() {
   const authReady = useAuth((s) => s.ready);
   const loc = useLocation();
   const selected = useStore((s) => s.selected);
+  const toggleSeat = useStore((s) => s.toggle);
   const durKey = useStore((s) => s.durKey);
   const setDur = useStore((s) => s.setDur);
 
@@ -299,6 +300,10 @@ export function Book() {
         return `${'ABCDEFGH'[Math.floor(i / 6)]}${(i % 6) + 1}`;
       });
   }, [selected, avail]);
+  const seatsByIndex = useMemo(
+    () => new Map((avail?.seats ?? []).map((seat) => [seatIndex(seat.rowLabel, seat.colNumber), seat])),
+    [avail],
+  );
 
   const updateMealQty = (key: MealKey, nextQty: number, max: number) => {
     const clamped = Math.max(0, Math.min(max, nextQty));
@@ -539,6 +544,52 @@ export function Book() {
                 ))}
               </div>
             </div>
+            <section className="seat-map" aria-labelledby="seat-map-title">
+              <div className="seat-map-head">
+                <div>
+                  <h2 id="seat-map-title">Choose from the seat map</h2>
+                  <p>Select a desk here or in the room. Scroll inside for the last rows.</p>
+                </div>
+                <div className="seat-map-legend" aria-label="Seat status">
+                  <span><i className="available" />Available</span>
+                  <span><i className="chosen" />Selected</span>
+                  <span><i className="taken" />Taken</span>
+                </div>
+              </div>
+              <div className="seat-map-scroll" role="group" aria-label="Seats A1 to H6">
+                {Array.from({ length: 8 }, (_, rowIndex) => {
+                  const rowLabel = 'ABCDEFGH'[rowIndex];
+                  const renderSeat = (column: number) => {
+                    const index = seatIndex(rowLabel, column);
+                    const seat = seatsByIndex.get(index);
+                    const isSelected = selected.includes(index);
+                    const isTaken = !!seat && seat.status !== 'available';
+                    const statusText = isSelected ? 'selected' : isTaken ? 'taken' : checking ? 'checking availability' : 'available';
+                    return (
+                      <button
+                        key={`${rowLabel}${column}`}
+                        type="button"
+                        className={`seat-map-seat${isSelected ? ' selected' : ''}${isTaken ? ' taken' : ''}`}
+                        aria-label={`Desk ${seat?.seatCode ?? `${rowLabel}${column}`}, ${statusText}`}
+                        aria-pressed={isSelected}
+                        disabled={checking || !seat || isTaken || !!avail?.isFullRoomBlocked}
+                        onClick={() => toggleSeat(index)}
+                      >
+                        {seat?.seatCode ?? `${rowLabel}${column}`}
+                      </button>
+                    );
+                  };
+                  return (
+                    <div className="seat-map-row" key={rowLabel}>
+                      <span className="seat-map-row-label" aria-hidden>{rowLabel}</span>
+                      <div className="seat-map-side">{[1, 2, 3].map(renderSeat)}</div>
+                      <span className="seat-map-aisle" aria-hidden />
+                      <div className="seat-map-side">{[4, 5, 6].map(renderSeat)}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
             <div className="sum">
               <span>
                 {n > 0 ? (

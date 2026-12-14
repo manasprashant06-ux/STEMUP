@@ -257,6 +257,13 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
 @media (max-width: 899px) {
   .login.book { align-items: start; justify-items: center; height: auto; min-height: 100svh; overflow: visible; padding: 88px 16px calc(96px + env(safe-area-inset-bottom)); }
   .login.book .card { width: min(620px, 100%); padding: 18px; max-height: none; overflow: visible; }
+  .seat-map { padding: 10px; }
+  .seat-map-head { display: grid; gap: 8px; }
+  .seat-map-legend { justify-content: flex-start; }
+  .seat-map-side { gap: 4px; }
+  .seat-map-row { gap: 6px; }
+  .seat-map-aisle { flex-basis: 10px; }
+  .seat-map-seat { min-height: 40px; font-size: 12px; }
   .set-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 46px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fffaf0; font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); cursor: pointer; }
   .set-toggle span:last-child { text-decoration: underline; text-underline-offset: 3px; }
   .book .fields:not(.open) { display: none; }
@@ -301,6 +308,30 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
 
 /* ── Page panels ──────────────────────────── */
 .login.book .card { max-height: none; overflow: visible; overscroll-behavior: auto; }
+.seat-map { margin: 16px 0 12px; padding: 12px; border: 2px solid var(--ink); border-radius: 14px; background: #fffaf0; }
+.seat-map-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.seat-map-head h2 { margin: 0; font-family: var(--display); font-size: 17px; line-height: 1.2; }
+.seat-map-head p { margin: 3px 0 0; color: #4a3f31; font-size: 13px; }
+.seat-map-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; font-size: 11px; color: #4a3f31; }
+.seat-map-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.seat-map-legend i { width: 10px; height: 10px; border: 1px solid var(--ink); border-radius: 3px; background: #b0713f; }
+.seat-map-legend i.chosen { background: var(--amber); }
+.seat-map-legend i.taken { background: #2b2621; }
+.seat-map-scroll { max-height: 232px; overflow-y: auto; padding: 2px 4px 2px 0; scroll-behavior: smooth; scrollbar-color: #b0713f #e6d9c2; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.seat-map-scroll::-webkit-scrollbar { width: 8px; }
+.seat-map-scroll::-webkit-scrollbar-track { border-radius: 999px; background: #e6d9c2; }
+.seat-map-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: #b0713f; }
+.seat-map-row { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 6px; }
+.seat-map-row:last-child { margin-bottom: 0; }
+.seat-map-row-label { flex: 0 0 18px; font: 700 12px var(--mono); text-align: center; color: #4a3f31; }
+.seat-map-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; gap: 6px; min-width: 0; }
+.seat-map-aisle { flex: 0 0 14px; align-self: stretch; border-inline: 1px dashed #b9ad9a; }
+.seat-map-seat { min-width: 0; min-height: 36px; padding: 0 3px; border: 2px solid #5b3820; border-radius: 8px; background: #b0713f; color: #fffaf0; font: 700 12px var(--mono); cursor: pointer; transition: background-color 120ms ease, transform 120ms ease; }
+.seat-map-seat:hover:not(:disabled) { background: #d99a5e; }
+.seat-map-seat.selected { border-color: var(--ink); background: var(--amber); color: var(--ink); }
+.seat-map-seat.taken { border-color: #423a31; background: #2b2621; color: #b9ad9a; cursor: not-allowed; }
+.seat-map-seat:disabled:not(.taken) { opacity: 0.55; cursor: not-allowed; }
+.seat-map-seat:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .login.wide .card { width: min(600px, 100%); }
 .login.wide.admin { justify-items: center; align-items: start; padding: 84px clamp(16px, 3vw, 40px) 24px; }
 .login.wide.admin .card { width: min(1240px, 100%); min-height: calc(100svh - 112px); max-height: calc(100svh - 112px); overflow: auto; background: rgba(244, 234, 217, 0.96); backdrop-filter: blur(8px); }
