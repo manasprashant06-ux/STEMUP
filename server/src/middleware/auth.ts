@@ -57,3 +57,12 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
     next();
   });
 }
+
+export function requireCustomer(req: Request, res: Response, next: NextFunction): void {
+  requireAuth(req, res, () => {
+    if (req.user?.role === 'admin') {
+      throw new AppError(403, 'ADMIN_CANNOT_BOOK', 'Administrator accounts cannot place customer bookings or orders.');
+    }
+    next();
+  });
+}

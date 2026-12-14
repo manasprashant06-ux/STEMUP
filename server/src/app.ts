@@ -17,6 +17,7 @@ import { createInstitutionalRouter } from './routes/institutional.js';
 import { createNotificationsRouter } from './routes/notifications.js';
 import { createPaymentsRouter, createPaymentWebhookRouter } from './routes/payments.js';
 import { createServicesRouter } from './routes/services.js';
+import { createVenueRouter } from './routes/venue.js';
 import { env } from './config/env.js';
 import { createRoomRouter } from './routes/room.js';
 import { AppError } from './utils/errors.js';
@@ -96,11 +97,12 @@ export function createApp(db: DbAdapter) {
   app.use('/api/chat', createChatRouter(db));
   app.use('/api/payments', createPaymentsRouter(db));
   app.use('/api/notifications', createNotificationsRouter(db));
+  app.use('/api/venue', createVenueRouter(db));
   app.use('/api/admin', createAdminRouter(db));
 
   // Serve static frontend build if present
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  const clientDist = path.resolve(__dirname, '../../client/dist');
+  const clientDist = path.resolve(__dirname, '../../dist');
   if (fs.existsSync(clientDist)) {
     app.use(express.static(clientDist));
     app.get(/^(?!\/api).*/, (_req, res) => {

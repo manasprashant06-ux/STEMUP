@@ -35,7 +35,7 @@ export async function seedDatabase(
   if (!withDemoData) return;
   const demoExists = await db.query('SELECT id FROM users WHERE id = $1', [DEMO_USERS.student]);
   if (demoExists.rowCount > 0) return;
-  await seedDemoData(db, { minimal: options?.minimal ?? false });
+  await seedDemoData(db, { minimal: options?.minimal ?? env.seedMinimal });
 }
 
 async function bootstrapAdminFromEnv(db: DbAdapter): Promise<void> {
@@ -167,7 +167,7 @@ async function seedCoreData(db: DbAdapter): Promise<void> {
     ['buffer_minutes', 0],
     ['cancellation_cutoff_hours', 4],
     ['hold_expiry_minutes', 15],
-    ['hold_pending_approval', false],
+    ['hold_pending_approval', true],
   ];
   for (const [k, v] of settings) {
     await db.query(`INSERT INTO system_settings (key, value) VALUES ($1, $2::jsonb)`, [k, JSON.stringify(v)]);
@@ -306,17 +306,18 @@ const EVENT_SERVICE_ITEMS = [
     maxQty: 10,
   },
   {
-    name: 'Interactive Smart Board (Rent)',
+    name: 'Interactive Smart Board',
     category: 'audio_visual',
-    description: 'Touch-screen smart board on a mobile stand with HDMI and wireless screen casting, for presentations, teaching, and hackathon demos.',
-    price: 1500,
-    unit: 'per booking',
+    description: 'Touch-screen 4K smart board on a rolling stand with stylus, HDMI, and wireless screen casting.',
+    price: 50,
+    unit: 'per hour',
     maxQty: 1,
   },
 ] as const;
 
 // Items from the earlier catalog that are no longer offered (kept for past orders, hidden from sale).
 const RETIRED_SERVICE_ITEMS = [
+  'Interactive Smart Board (Rent)',
   'Cordless Podium Mic & Speaker Upgrade',
   'Shamiana Canopy & Welcome Arch',
   'Draped Registration & Buffet Tables',

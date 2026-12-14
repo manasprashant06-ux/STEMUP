@@ -420,3 +420,44 @@ BEGIN
                   END;
   END IF;
 END $$;
+
+ALTER TABLE event_registrations ADD COLUMN IF NOT EXISTS quantity INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT 'customer';
+
+CREATE TABLE IF NOT EXISTS venue_issues (
+  id UUID PRIMARY KEY,
+  issue_code TEXT UNIQUE NOT NULL,
+  booking_id UUID REFERENCES bookings(id) ON DELETE SET NULL,
+  booking_code TEXT,
+  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  user_name TEXT NOT NULL,
+  user_phone TEXT,
+  role_context TEXT NOT NULL,
+  spot TEXT NOT NULL,
+  category TEXT NOT NULL,
+  urgency TEXT NOT NULL DEFAULT 'normal',
+  description TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'resolved')),
+  admin_note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS spot_orders (
+  id UUID PRIMARY KEY,
+  order_code TEXT UNIQUE NOT NULL,
+  booking_id UUID REFERENCES bookings(id) ON DELETE SET NULL,
+  booking_code TEXT,
+  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  user_name TEXT NOT NULL,
+  spot TEXT NOT NULL,
+  role_context TEXT NOT NULL,
+  serve_mode TEXT NOT NULL,
+  serving_time TEXT NOT NULL,
+  notes TEXT,
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  total_inr INTEGER NOT NULL DEFAULT 0,
+  payment_mode TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'received' CHECK (status IN ('received', 'preparing', 'delivered')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -1,8 +1,11 @@
 node_modules/
 dist/
-data/
+server/node_modules/
+server/dist/
+server/data/
 .env
+.env.local
+server/.env
 *.log
-.audit-src.tgz
-_to_delete/
 *.tsbuildinfo
+.DS_Store

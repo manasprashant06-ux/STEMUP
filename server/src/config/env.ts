@@ -106,6 +106,7 @@ export const env = {
     .filter(Boolean),
   // Demo accounts use a published password, so they are never seeded in production.
   seedDemoData: !isProduction && (process.env.SEED_DEMO_DATA ? process.env.SEED_DEMO_DATA === 'true' : demoMode),
+  seedMinimal: process.env.SEED_MINIMAL === 'true',
   adminBootstrap: {
     email: process.env.ADMIN_EMAIL ?? '',
     password: process.env.ADMIN_PASSWORD ?? '',

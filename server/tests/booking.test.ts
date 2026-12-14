@@ -538,4 +538,86 @@ describe('StemUp Smart Room Booking Platform — 16 Mandatory Scenarios', () => 
       .send({ startAt: slotStart, endAt: slotEnd, durationType: '2h', seatIds: [1] });
     expect(restoredRes.status).toBe(201);
   });
+
+  it('TC-17: Pending institutional bulk request holds seats and exposes approval-stage notice', async () => {
+    const reqRes = await request(app)
+      .post('/api/institutional/requests')
+      .set('Authorization', `Bearer ${institutionToken}`)
+      .send({
+        organizationName: 'Koders Academy',
+        title: 'Pending Hold Batch',
+        startDate: monDate,
+        endDate: monDate,
+        startTime: '10:00',
+        endTime: '12:00',
+        daysOfWeek: [1],
+        seatCount: 15,
+        isFullRoom: false,
+      });
+    expect(reqRes.status).toBe(201);
+
+    const availRes = await request(app)
+      .get('/api/room/availability')
+      .query({ startAt: slotStart, endAt: slotEnd });
+    expect(availRes.status).toBe(200);
+    expect(availRes.body.availableCount).toBe(33);
+    expect(availRes.body.isFullRoomBlocked).toBe(false);
+    expect(availRes.body.pendingHoldSeats).toBe(15);
+    expect(availRes.body.pendingHoldNotice).toMatch(/approval stage/i);
+    expect(availRes.body.pendingHoldNotice).toMatch(/45 mins/i);
+
+    // Seat 1 is provisionally held by the pending org booking
+    const conflictRes = await request(app)
+      .post('/api/bookings/individual')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ startAt: slotStart, endAt: slotEnd, durationType: '2h', seatIds: [1] });
+    expect(conflictRes.status).toBe(409);
+
+    // Seat 48 remains open for individual booking
+    const okRes = await request(app)
+      .post('/api/bookings/individual')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ startAt: slotStart, endAt: slotEnd, durationType: '2h', seatIds: [48] });
+    expect(okRes.status).toBe(201);
+  });
+
+  it('TC-18: Pending full-room / event request blocks all 48 seats with retry message and reopens on rejection', async () => {
+    const evStart = parseIstDateTime(satDate, '10:00').toISOString();
+    const evEnd = parseIstDateTime(satDate, '14:00').toISOString();
+
+    const evRes = await request(app)
+      .post('/api/events/requests')
+      .set('Authorization', `Bearer ${organizerToken}`)
+      .send({
+        eventName: 'Pending Full Room Meetup',
+        category: 'Meetup',
+        description: 'Testing provisional full-room hold during approval stage.',
+        organizerName: 'Bengaluru Tech Circle',
+        organizerPhone: '+919845044444',
+        organizerEmail: 'events@blrcircle.org',
+        expectedAudience: 40,
+        startAt: evStart,
+        endAt: evEnd,
+      });
+    expect(evRes.status).toBe(201);
+
+    const availPending = await request(app)
+      .get('/api/room/availability')
+      .query({ startAt: evStart, endAt: evEnd });
+    expect(availPending.body.availableCount).toBe(0);
+    expect(availPending.body.isFullRoomBlocked).toBe(true);
+    expect(availPending.body.blockReason).toMatch(/approval stage/i);
+    expect(availPending.body.blockReason).toMatch(/45 mins/i);
+
+    await request(app)
+      .post(`/api/admin/bookings/${evRes.body.id}/reject`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Slot declined by admin' });
+
+    const availAfterReject = await request(app)
+      .get('/api/room/availability')
+      .query({ startAt: evStart, endAt: evEnd });
+    expect(availAfterReject.body.availableCount).toBe(48);
+    expect(availAfterReject.body.isFullRoomBlocked).toBe(false);
+  });
 });

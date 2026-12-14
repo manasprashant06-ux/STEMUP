@@ -216,7 +216,7 @@ export function createAdminRouter(db: DbAdapter) {
         bookingId: req.params.id,
         actorUserId: req.user!.id,
         isAdmin: true,
-        reason: body.reason ?? 'Cancelled by LocalHost Admin',
+        reason: body.reason ?? 'Cancelled by StemUp Admin',
       });
       res.json(booking);
     } catch (err) {
@@ -569,6 +569,68 @@ export function createAdminRouter(db: DbAdapter) {
          LIMIT 100`
       );
       res.json({ logs: rows.rows });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/venue', async (_req, res, next) => {
+    try {
+      const issuesRes = await db.query(`SELECT * FROM venue_issues ORDER BY created_at DESC LIMIT 100`);
+      const ordersRes = await db.query(`SELECT * FROM spot_orders ORDER BY created_at DESC LIMIT 100`);
+      res.json({ issues: issuesRes.rows, spotOrders: ordersRes.rows });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch('/issues/:id', async (req, res, next) => {
+    try {
+      const body = z
+        .object({
+          status: z.enum(['open', 'in_progress', 'resolved']).optional(),
+          admin_note: z.string().max(500).optional(),
+        })
+        .parse(req.body ?? {});
+
+      await db.query(
+        `UPDATE venue_issues
+         SET status = COALESCE($1, status),
+             admin_note = COALESCE($2, admin_note),
+             updated_at = NOW()
+         WHERE id = $3`,
+        [body.status ?? null, body.admin_note ?? null, req.params.id]
+      );
+      const updated = await db.query(`SELECT * FROM venue_issues WHERE id = $1`, [req.params.id]);
+      if (updated.rowCount > 0) {
+        await writeAuditLog(db, {
+          actorUserId: req.user!.id,
+          entityType: 'venue_issue',
+          entityId: String(updated.rows[0].issue_code ?? req.params.id),
+          action: `issue_${updated.rows[0].status}`,
+          notes: body.admin_note,
+        });
+      }
+      res.json(updated.rows[0] ?? null);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch('/spot-orders/:id', async (req, res, next) => {
+    try {
+      const { status } = z.object({ status: z.enum(['received', 'preparing', 'delivered']) }).parse(req.body ?? {});
+      await db.query(`UPDATE spot_orders SET status = $1 WHERE id = $2`, [status, req.params.id]);
+      const updated = await db.query(`SELECT * FROM spot_orders WHERE id = $1`, [req.params.id]);
+      if (updated.rowCount > 0) {
+        await writeAuditLog(db, {
+          actorUserId: req.user!.id,
+          entityType: 'spot_order',
+          entityId: String(updated.rows[0].order_code ?? req.params.id),
+          action: `spot_order_${status}`,
+        });
+      }
+      res.json(updated.rows[0] ?? null);
     } catch (err) {
       next(err);
     }

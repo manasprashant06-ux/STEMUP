@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { DbAdapter } from '../db/client.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireCustomer } from '../middleware/auth.js';
 import { listFoodMenu } from '../services/catering.js';
 import { addServiceOrderToBooking, listServiceItems } from '../services/services.js';
 
@@ -20,7 +20,7 @@ export function createServicesRouter(db: DbAdapter) {
     }
   });
 
-  router.post('/shamiana-orders', requireAuth, async (req, res, next) => {
+  router.post('/shamiana-orders', requireCustomer, async (req, res, next) => {
     try {
       const body = z
         .object({

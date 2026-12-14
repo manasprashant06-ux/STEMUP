@@ -1,14 +1,40 @@
 {
-  "name": "stemup-booking-platform",
-  "version": "1.0.0",
+  "name": "stemup-landing-3d",
   "private": true,
-  "description": "StemUp Smart Room Booking Platform — 48-Seat Learning & Event Space, Jayanagar, Bengaluru",
+  "version": "0.1.0",
+  "type": "module",
   "scripts": {
-    "install:all": "npm --prefix server install && npm --prefix client install",
+    "install:all": "npm install && npm --prefix server install",
+    "dev": "vite --host",
     "dev:server": "npm --prefix server run dev",
-    "dev:client": "npm --prefix client run dev",
-    "test": "npm --prefix server test",
-    "build": "npm --prefix server run build && npm --prefix client run build",
-    "start": "npm --prefix server start"
+    "build": "tsc --noEmit && vite build",
+    "build:server": "npm --prefix server run build",
+    "build:all": "npm run build && npm --prefix server run build",
+    "preview": "vite preview --host",
+    "start": "npm --prefix server start",
+    "test": "npm --prefix server test"
+  },
+  "dependencies": {
+    "@react-three/drei": "^9.114.0",
+    "@react-three/fiber": "^8.17.10",
+    "@react-three/postprocessing": "^2.16.3",
+    "lenis": "^1.1.18",
+    "postprocessing": "^6.36.0",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6",
+    "three": "^0.169.0",
+    "three-stdlib": "^2.35.0",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.169.0",
+    "@vitejs/plugin-react": "^4.3.3",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
   }
 }
