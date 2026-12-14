@@ -146,7 +146,7 @@ export async function pay(booking: Booking, method: Method, key: string, simulat
         order_id: order.gateway_order_id,
         amount: order.amountPaise,
         currency: order.currency,
-        name: 'StemUp Jayanagar',
+        name: 'LocalHost Jayanagar',
         description: `Booking ${booking.booking_code}`,
         prefill: { email: booking.user_email ?? undefined, contact: booking.user_phone ?? undefined, method },
         theme: { color: '#ffb020' },
@@ -234,7 +234,7 @@ export function receiptText(b: Booking, seats: string, durLabel: string): string
   const t1 = new Date(b.start_at).toLocaleTimeString('en-IN', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
   const t2 = new Date(b.end_at).toLocaleTimeString('en-IN', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
   const lines = [
-    'STEMUP WORKSPACE — BOOKING RECEIPT',
+    'LOCALHOST WORKSPACE — BOOKING RECEIPT',
     '2nd Floor, Achyuta Nilaya, 705, 34th Cross Rd, 4th Block, Jayanagar, Bengaluru 560011',
     '------------------------------------------------------------',
     `Booking Code : ${b.booking_code}`,
@@ -284,14 +284,14 @@ export function calendarFile(b: Booking, seats: string): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//StemUp//Booking//EN',
+    'PRODID:-//LocalHost//Booking//EN',
     'BEGIN:VEVENT',
     `UID:${b.booking_code}@stemup`,
     `DTSTAMP:${f(new Date().toISOString())}`,
     `DTSTART:${f(b.start_at)}`,
     `DTEND:${f(b.end_at)}`,
-    `SUMMARY:StemUp desk ${seats}`,
-    'LOCATION:StemUp\\, 34th Cross Road\\, 4th Block\\, Jayanagar\\, Bengaluru',
+    `SUMMARY:LocalHost desk ${seats}`,
+    'LOCATION:LocalHost\\, 34th Cross Road\\, 4th Block\\, Jayanagar\\, Bengaluru',
     `DESCRIPTION:Booking ${b.booking_code} | Admin help: ${ADMIN_PHONE}`,
     'END:VEVENT',
     'END:VCALENDAR',

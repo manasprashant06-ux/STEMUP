@@ -146,7 +146,7 @@ export function Login() {
 
         {serverDown && (
           <p className="err solid" role="alert">
-            Can't reach the StemUp server. Start the backend with <code>npm run dev:server</code> and refresh.
+            Can't reach the LocalHost server. Start the backend with <code>npm run dev:server</code> and refresh.
           </p>
         )}
 

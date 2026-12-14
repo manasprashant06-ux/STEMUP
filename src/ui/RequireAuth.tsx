@@ -23,7 +23,7 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
     return (
       <Panel>
         <h1 id="pg-h">Staff only.</h1>
-        <p className="sub">This page is for StemUp admins. Log in with an admin account to see it.</p>
+        <p className="sub">This page is for LocalHost admins. Log in with an admin account to see it.</p>
         <button type="button" className="btn btn-amber" onClick={() => nav('/')}>Back to the room</button>
       </Panel>
     );

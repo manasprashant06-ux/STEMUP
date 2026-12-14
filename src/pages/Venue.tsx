@@ -202,7 +202,7 @@ export function Venue() {
       setRoleCtx(defaultRoleForBooking(bk));
       setSpot(bookingSpotLabel(bk));
     } else {
-      setSpot(ROLES.find((r) => r.key === roleCtx)?.spotHint ?? 'StemUp workspace');
+      setSpot(ROLES.find((r) => r.key === roleCtx)?.spotHint ?? 'LocalHost workspace');
     }
   };
 
@@ -318,7 +318,7 @@ export function Venue() {
   return (
     <Panel cls="wide">
       <h1 id="pg-h">At the venue.</h1>
-      <p className="sub">Already working, teaching, or hosting at StemUp? Order food right to your spot or report any issue.</p>
+      <p className="sub">Already working, teaching, or hosting at LocalHost? Order food right to your spot or report any issue.</p>
 
       <div className="hotline-bar">
         <div>

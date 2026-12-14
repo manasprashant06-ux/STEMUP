@@ -36,6 +36,17 @@ export function Tour() {
   const s = STOPS[i];
   return (
     <Panel cls="tour" label="tour-h">
+      <h2 className="tour-video-title">A look inside LocalHost</h2>
+      <video
+        className="tour-video"
+        controls
+        playsInline
+        preload="metadata"
+        aria-label="Video tour of the LocalHost room"
+      >
+        <source src="/media/room-tour-web-1080p.mp4" type="video/mp4" />
+        Your browser does not support video playback.
+      </video>
       <p className="fine-d" style={{ margin: '0 0 4px' }}>Stop {i + 1} of {STOPS.length}</p>
       <h1 id="tour-h" aria-live="polite">{s.title}</h1>
       <p className="sub" style={{ marginBottom: 6 }}>{s.text}</p>
