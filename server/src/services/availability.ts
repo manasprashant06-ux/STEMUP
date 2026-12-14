@@ -428,7 +428,9 @@ export async function assertSeatsAvailableInTx(
     throw new AppError(
       409,
       'CAPACITY_EXCEEDED',
-      `Only ${availability.availableCount} seat(s) remaining out of 48 for this window`
+      availability.availableCount === 0
+        ? 'This time slot just filled up — someone else booked the last seat. Please choose another time or try again.'
+        : `Only ${availability.availableCount} seat(s) remaining out of 48 for this window. Please choose another seat or try again.`
     );
   }
 
@@ -448,8 +450,8 @@ export async function assertSeatsAvailableInTx(
           409,
           'SEAT_ALREADY_BOOKED',
           seat.status === 'institutional'
-            ? `Seat ${seat.seatCode} is booked by an organisation (if in approval stage, please try again after 45 mins or 1 hour).`
-            : `Seat ${seat.seatCode} is already ${seat.status} for this window`
+            ? `Seat ${seat.seatCode} is booked by an organisation. Please choose another seat or try again.`
+            : `Seat ${seat.seatCode} was just taken by someone else. Please choose another seat or try again.`
         );
       }
     }

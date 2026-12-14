@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { api, useAuth } from '../lib/auth';
+import { ApiError, api, useAuth } from '../lib/auth';
 import { ADMIN_PHONE, ADMIN_TEL, CANCELLATION_POLICY, DURATIONS, inr, nextWeekday } from '../lib/data';
 import { live, useStore } from '../lib/store';
 import {
@@ -380,7 +380,18 @@ export function Book() {
       await settlePayment(b, decline);
     } catch (e) {
       setBusy(false);
-      setErr(e instanceof Error ? e.message : 'Booking failed. Try again.');
+      // Refresh first so a seat won by another customer is removed from this selection.
+      // load() clears the current message, so surface the conflict after it completes.
+      await load();
+      if (e instanceof ApiError && e.status === 409) {
+        setErr(
+          /try again|another seat/i.test(e.message)
+            ? e.message
+            : `${e.message} Please choose another seat or try again.`
+        );
+      } else {
+        setErr(e instanceof Error ? e.message : 'Booking failed. Try again.');
+      }
     }
   };
 
