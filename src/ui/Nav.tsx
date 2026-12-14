@@ -39,8 +39,8 @@ export function Nav() {
 
   return (
     <header className="nav">
-      <Link to={isAdmin ? '/admin' : '/'} className="wordmark" aria-label={isAdmin ? 'StemUp admin dashboard' : 'StemUp home'}>
-        stemup
+      <Link to={isAdmin ? '/admin' : '/'} className="wordmark" aria-label={isAdmin ? 'LocalHost admin dashboard' : 'LocalHost home'}>
+        LocalHost
         <span className="tag">{isAdmin ? 'admin' : 'jayanagar'}</span>
       </Link>
 

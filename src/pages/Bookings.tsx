@@ -141,7 +141,7 @@ export function Bookings() {
     const seats = bookingSeatCodes(b as unknown as Booking, `${b.seat_count}`);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([calendarFile(b as unknown as Booking, seats)], { type: 'text/calendar' }));
-    a.download = `stemup-${b.booking_code}.ics`;
+    a.download = `localhost-${b.booking_code}.ics`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -149,7 +149,7 @@ export function Bookings() {
     const seats = bookingSeatCodes(b as unknown as Booking, `${b.seat_count}`);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([receiptText(b as unknown as Booking, seats, durationLabel(b))], { type: 'text/plain;charset=utf-8' }));
-    a.download = `stemup-receipt-${b.booking_code}.txt`;
+    a.download = `localhost-receipt-${b.booking_code}.txt`;
     a.click();
     URL.revokeObjectURL(a.href);
   };

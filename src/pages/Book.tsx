@@ -408,7 +408,7 @@ export function Book() {
     const blob = new Blob([calendarFile(booking, paidSeats)], { type: 'text/calendar' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `stemup-${booking.booking_code}.ics`;
+    a.download = `localhost-${booking.booking_code}.ics`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -418,7 +418,7 @@ export function Book() {
     const blob = new Blob([receiptText(booking, paidSeats, durationText(dur.key, dur.hours))], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `stemup-receipt-${booking.booking_code}.txt`;
+    a.download = `localhost-receipt-${booking.booking_code}.txt`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -970,7 +970,7 @@ export function Book() {
                 </div>
               )}
               <p className="fine-d" style={{ margin: 0, textAlign: 'center' }}>
-                Show this QR pass at the StemUp reception desk. Access it anytime in My Bookings.
+                Show this QR pass at the LocalHost reception desk. Access it anytime in My Bookings.
               </p>
             </div>
 

@@ -277,7 +277,7 @@ export function Admin() {
   const cancelBooking = async (b: MockBooking) => {
     setErr('');
     try {
-      await api(`/admin/bookings/${b.id}/cancel`, { reason: 'Cancelled by StemUp Admin' });
+      await api(`/admin/bookings/${b.id}/cancel`, { reason: 'Cancelled by LocalHost Admin' });
       flash(`Cancelled ${b.booking_code}.`);
       reload();
     } catch (e) {
@@ -347,7 +347,7 @@ export function Admin() {
       await api('/admin/food', {
         name: newDishName.trim(),
         category: newDishCat,
-        description: newDishDesc.trim() || 'Homemade pure-veg dish from the StemUp kitchen.',
+        description: newDishDesc.trim() || 'Homemade pure-veg dish from the LocalHost kitchen.',
         priceInr: Number(newDishPrice),
         dailyQuota: Math.max(1, Number(newDishQuota) || 30),
       });
@@ -459,7 +459,7 @@ export function Admin() {
     const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `stemup-bookings-${todayIST()}.csv`;
+    a.download = `localhost-bookings-${todayIST()}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };

@@ -303,6 +303,8 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
 .login.left { justify-items: start; }
 .login.tour { align-items: end; justify-items: center; padding-top: 0; }
 .login.tour .card { width: min(620px, 100%); }
+.tour-video-title { margin: 0 0 8px; font-size: 20px; }
+.tour-video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 0 0 14px; border: 2px solid var(--ink); border-radius: 12px; background: #100f0d; object-fit: contain; }
 .tabs { display: flex; gap: 6px; margin: 0 0 14px; flex-wrap: wrap; }
 .tabs button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--ink); background: transparent; font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
 .tabs button[aria-selected='true'] { background: var(--ink); color: var(--bone); }
