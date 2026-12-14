@@ -69,7 +69,7 @@ function serviceSummary(b: MockBooking): string {
 }
 
 export function Bookings() {
-  usePage({ page: 'bookings', chapter: 2, shiftX: 0.2, shiftY: 0.2, zoom: 1.28, lit: false });
+  usePage({ page: 'bookings', chapter: 2, shiftX: 0.26, shiftY: 0.25, zoom: 1.12, lit: false });
   const [all, setAll] = useState<MockBooking[] | null>(null);
   const [err, setErr] = useState('');
   const [tab, setTab] = useState<'up' | 'past'>('up');

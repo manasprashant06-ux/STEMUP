@@ -33,11 +33,14 @@ function sample(arr: number[], c: number) {
   return arr[i] + (arr[i + 1] - arr[i]) * (f * f * (3 - 2 * f));
 }
 
+const BOOK_POS = new THREE.Vector3(0.0, 16.8, 15.0);
+const BOOK_TGT = new THREE.Vector3(0.0, 0.35, 0.25);
+
 export function CameraRig() {
   const { camera, size } = useThree();
   const posCurve = useMemo(() => new THREE.CatmullRomCurve3(POS, false, 'catmullrom', 0.5), []);
   const tgtCurve = useMemo(() => new THREE.CatmullRomCurve3(TGT, false, 'catmullrom', 0.5), []);
-  const state = useRef({ zoom: 1, c: 0, px: 0, py: 0, offX: 0, offY: 0, orbit: 0 });
+  const state = useRef({ zoom: 1, c: 0, px: 0, py: 0, offX: 0, offY: 0, orbit: 0, book: 0 });
   const p = useMemo(() => new THREE.Vector3(), []);
   const t = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
@@ -46,37 +49,46 @@ export function CameraRig() {
     const dt = Math.min(delta, 0.05);
     const st = state.current;
     const reduced = live.reduced;
+    const isRoomView = live.page === 'book' || live.page === 'room' || live.page === 'bookings' || live.page === 'events';
     st.c = damp(st.c, live.chapter, reduced ? 30 : 3.4, dt);
+    st.book = damp(st.book, isRoomView ? 1 : 0, reduced ? 30 : 4.5, dt);
     st.px = damp(st.px, reduced ? 0 : live.pointer.x, 3, dt);
     st.py = damp(st.py, reduced ? 0 : live.pointer.y, 3, dt);
 
     const u = THREE.MathUtils.clamp(st.c / 4, 0, 1);
     posCurve.getPoint(u, p);
     tgtCurve.getPoint(u, t);
+    if (st.book > 0.001) {
+      p.lerp(BOOK_POS, st.book);
+      t.lerp(BOOK_TGT, st.book);
+    }
 
     const aspect = size.width / size.height;
     const portrait = aspect < 1.1;
     // Pull back on narrow screens so the whole room still fits.
-    const fit = portrait ? 1 + (1.1 / Math.max(aspect, 0.4) - 1) * 0.4 : 1;
-    st.zoom = damp(st.zoom, live.zoom, 4, dt);
+    const baseFit = portrait ? 1 + (1.1 / Math.max(aspect, 0.4) - 1) * 0.4 : 1;
+    const focusedFit = Math.max(1, 0.82 / Math.max(aspect, 0.38));
+    const bookFit = live.mobileRoomFocus ? focusedFit : portrait ? 1 + (1.1 / Math.max(aspect, 0.4) - 1) * 0.65 : 1;
+    const fit = THREE.MathUtils.lerp(baseFit, bookFit, st.book);
+    st.zoom = damp(st.zoom, live.mobileRoomFocus ? 1 : live.zoom, 4, dt);
     p.sub(t).multiplyScalar(fit * st.zoom).add(t);
 
     // Gentle orbit: idle sway in the hero, slow continuous drift in the finale (delta-based so it never snaps).
     const time = s.clock.elapsedTime;
-    const finale = smooth(3.55, 4, st.c);
+    const finale = smooth(3.55, 4, st.c) * (1 - st.book);
     if (finale > 0.01 && !reduced) {
       st.orbit += 0.025 * finale * dt;
     } else {
       st.orbit = Math.atan2(Math.sin(st.orbit), Math.cos(st.orbit));
       st.orbit = damp(st.orbit, 0, 2.5, dt);
     }
-    const heroSway = reduced ? 0 : Math.sin(time * 0.3) * 0.07 * (1 - smooth(0, 0.8, st.c));
-    const angle = heroSway + st.orbit + st.px * -0.05 * (1 - smooth(0.5, 1.2, st.c));
+    const heroSway = reduced ? 0 : Math.sin(time * 0.3) * 0.07 * (1 - smooth(0, 0.8, st.c)) * (1 - st.book);
+    const angle = heroSway + st.orbit + st.px * -0.05 * (1 - smooth(0.5, 1.2, st.c)) * (1 - st.book);
     const dx = p.x - t.x;
     const dz = p.z - t.z;
     p.x = t.x + dx * Math.cos(angle) + dz * Math.sin(angle);
     p.z = t.z - dx * Math.sin(angle) + dz * Math.cos(angle);
-    p.y += st.py * -0.35 * (1 - smooth(0.5, 1.2, st.c));
+    p.y += st.py * -0.35 * (1 - smooth(0.5, 1.2, st.c)) * (1 - st.book);
 
     // Decline shake, decays on its own.
     if (live.shake > 0.001) {
@@ -93,8 +105,12 @@ export function CameraRig() {
     // Shift the scene to make room for the copy.
     const w = size.width;
     const h = size.height;
-    const tx = portrait ? 0 : (sample(OFF_X, st.c) + live.shiftX) * w;
-    const ty = portrait ? (sample(OFF_Y, st.c) + live.shiftY) * h : 0;
+    const curveTx = portrait ? 0 : (sample(OFF_X, st.c) + live.shiftX) * w;
+    const curveTy = portrait ? (sample(OFF_Y, st.c) + live.shiftY) * h : 0;
+    const bookTx = live.mobileRoomFocus || portrait ? 0 : (live.shiftX || 0.21) * w;
+    const bookTy = live.mobileRoomFocus ? 0 : portrait ? (live.shiftY || 0.25) * h : 0;
+    const tx = THREE.MathUtils.lerp(curveTx, bookTx, st.book);
+    const ty = THREE.MathUtils.lerp(curveTy, bookTy, st.book);
     st.offX = damp(st.offX, tx, 8, dt);
     st.offY = damp(st.offY, ty, 8, dt);
     (camera as THREE.PerspectiveCamera).setViewOffset(w, h, st.offX, st.offY, w, h);

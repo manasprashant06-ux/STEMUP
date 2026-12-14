@@ -344,12 +344,12 @@ export function Room() {
         <meshStandardMaterial map={floorWood} color="#3a2a1e" roughness={0.85} />
       </mesh>
       {/* Aisle runner */}
-      <mesh position={[0, 0.006, 0.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[0, 0.014, 0.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[1.1, 12.6]} />
         <meshStandardMaterial color="#6b2c2a" roughness={0.95} />
       </mesh>
       {/* Glow pool */}
-      <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, -0.48, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[34, 34]} />
         <meshBasicMaterial map={glowTex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
@@ -394,11 +394,33 @@ export function Room() {
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
 
-      {/* Chairs */}
-      <instancedMesh ref={(m) => (refs.current.seat = m)} args={[geo.seat, undefined, N]} castShadow>
+      {/* Chairs (also pickable so back rows are easy to tap) */}
+      <instancedMesh
+        ref={(m) => (refs.current.seat = m)}
+        args={[geo.seat, undefined, N]}
+        castShadow
+        onPointerMove={(e) => pick(e, (i) => useStore.getState().hovered !== i && useStore.getState().setHovered(i))}
+        onPointerOut={() => useStore.getState().setHovered(null)}
+        onClick={(e) =>
+          pick(e, (i) => {
+            if (!TAKEN.has(i)) useStore.getState().toggle(i);
+          })
+        }
+      >
         <meshStandardMaterial roughness={0.75} />
       </instancedMesh>
-      <instancedMesh ref={(m) => (refs.current.back = m)} args={[geo.back, undefined, N]} castShadow>
+      <instancedMesh
+        ref={(m) => (refs.current.back = m)}
+        args={[geo.back, undefined, N]}
+        castShadow
+        onPointerMove={(e) => pick(e, (i) => useStore.getState().hovered !== i && useStore.getState().setHovered(i))}
+        onPointerOut={() => useStore.getState().setHovered(null)}
+        onClick={(e) =>
+          pick(e, (i) => {
+            if (!TAKEN.has(i)) useStore.getState().toggle(i);
+          })
+        }
+      >
         <meshStandardMaterial roughness={0.75} />
       </instancedMesh>
       <instancedMesh ref={(m) => (refs.current.stem = m)} args={[geo.stem, undefined, N]}>

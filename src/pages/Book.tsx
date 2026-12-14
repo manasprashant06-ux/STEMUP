@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { api, useAuth } from '../lib/auth';
-import { ADMIN_PHONE, ADMIN_TEL, CANCELLATION_POLICY, DURATIONS, inr, nextWeekday } from '../lib/data';
+import { ADMIN_PHONE, ADMIN_TEL, CANCELLATION_POLICY, DURATIONS, durationKeyForHours, inr, nextWeekday, priceForHours } from '../lib/data';
 import { live, useStore } from '../lib/store';
 import {
   Booking,
@@ -81,10 +81,14 @@ function nearestSlot(slots: string[], targetMin: number): string {
 }
 
 function durationText(key: string, hours: number): string {
-  if (key === 'half_day') return '5 hours (Half day)';
-  if (key === 'full_day') return '10 hours (Full day)';
+  if (hours === 5 && key === 'half_day') return '5 hours (Half day)';
+  if (hours === 10 && key === 'full_day') return '10 hours (Full day)';
+  if (hours === 4 && key === 'half_day') return '4 hours (Half-day pass rate)';
+  if (hours >= 6 && hours !== 10 && key === 'full_day') return `${hours} hours (Full-day pass rate)`;
   return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }
+
+const codeOfIndex = (i: number) => `${'ABCDEFGH'[Math.floor(i / 6)]}${(i % 6) + 1}`;
 
 export function Book() {
   const nav = useNavigate();
@@ -93,20 +97,37 @@ export function Book() {
   const authReady = useAuth((s) => s.ready);
   const loc = useLocation();
   const selected = useStore((s) => s.selected);
+  const hovered = useStore((s) => s.hovered);
   const durKey = useStore((s) => s.durKey);
   const setDur = useStore((s) => s.setDur);
 
+  const initialHours = useMemo(() => {
+    const h = Number(params.get('hours'));
+    if (Number.isInteger(h) && h >= 1 && h <= 12) return h;
+    const d = params.get('dur');
+    const matched = DURATIONS.find((x) => x.key === d);
+    if (matched) return matched.hours;
+    return DURATIONS.find((x) => x.key === durKey)?.hours ?? 2;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [date, setDate] = useState(params.get('date') || nextWeekday().value);
   const [start, setStart] = useState(STARTS.includes(params.get('start') ?? '') ? params.get('start')! : '10:00');
+  const [hours, setHours] = useState<number>(initialHours);
   const [avail, setAvail] = useState<Availability | null>(null);
   const [checking, setChecking] = useState(true);
+  const [checkedKey, setCheckedKey] = useState('');
+  const [clashedCodes, setClashedCodes] = useState<string[]>([]);
+  const [showGrid, setShowGrid] = useState(false);
   const [stage, setStage] = useState<Stage>('pick');
   const [booking, setBooking] = useState<Booking | null>(null);
   const [paidSeats, setPaidSeats] = useState('');
   const [paidMethod, setPaidMethod] = useState<Method>('upi');
   const [qrUrl, setQrUrl] = useState('');
   const [method, setMethod] = useState<Method>('upi');
-  const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 899px)').matches);
+  const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 1024px)').matches);
+  const [isCompact, setIsCompact] = useState(() => window.matchMedia('(max-width: 1024px)').matches);
+  const [mobileStep, setMobileStep] = useState<'room' | 'details'>('room');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(0);
@@ -120,13 +141,26 @@ export function Book() {
   const idKey = useRef(uid());
   const seatIds = useRef<Map<number, number>>(new Map()); // desk index to server seat id
 
-  const dur = DURATIONS.find((d) => d.key === durKey) ?? DURATIONS[1];
-  const starts = useMemo(() => STARTS.filter((t) => Number(t.slice(0, 2)) + dur.hours <= 22), [dur.hours]);
+  const starts = useMemo(() => STARTS.filter((t) => Number(t.slice(0, 2)) + 1 <= 22), []);
   const activeStart = starts.includes(start) ? start : starts[0];
-  const end = endOf(activeStart, dur.hours);
-  const unit = avail?.pricing.unitSeatPriceInr ?? dur.price;
+  const startHour = Number(activeStart.slice(0, 2));
+  const maxHours = Math.max(1, Math.min(12, 22 - startHour));
+  const activeHours = Math.max(1, Math.min(hours, maxHours));
+  const effectiveDurKey = durationKeyForHours(activeHours);
+  const end = endOf(activeStart, activeHours);
+  const unit = avail?.pricing.unitSeatPriceInr ?? priceForHours(activeHours);
   const n = selected.length;
   const seatSubtotal = n * unit;
+  const isWeekend = useMemo(() => {
+    if (!date) return false;
+    const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
+    return dow === 0 || dow === 6;
+  }, [date]);
+  const windowKey = `${date}|${activeStart}|${activeHours}`;
+
+  useEffect(() => {
+    setDur(effectiveDurKey);
+  }, [effectiveDurKey, setDur]);
 
   const slots = useMemo(() => buildServingSlots(activeStart, end), [activeStart, end]);
 
@@ -153,6 +187,18 @@ export function Book() {
     if (authReady && !user) nav(`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`, { replace: true });
   }, [authReady, user, nav, loc.pathname, loc.search]);
 
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1024px)');
+    const onChange = () => setIsCompact(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    live.mobileRoomFocus = isCompact && stage === 'pick' && mobileStep === 'room' && !showGrid;
+  }, [isCompact, stage, mobileStep, showGrid]);
+
   // Page setup: camera looks down on the whole room, panel sits opposite.
   useEffect(() => {
     const d = params.get('dur');
@@ -161,14 +207,15 @@ export function Book() {
     window.dispatchEvent(new Event('resize'));
     live.page = 'book';
     live.chapter = 2;
-    live.shiftX = 0.2;
-    live.shiftY = 0.2;
-    live.zoom = 1.28;
+    live.shiftX = 0.21;
+    live.shiftY = 0.25;
+    live.zoom = 1;
     return () => {
       live.page = 'home';
       live.shiftX = 0;
       live.shiftY = 0;
       live.zoom = 1;
+      live.mobileRoomFocus = false;
       live.fx.phase = 'idle';
       resetTaken();
       useStore.getState().clear();
@@ -229,19 +276,30 @@ export function Book() {
 
   // Keep the link shareable.
   useEffect(() => {
-    if (user) setParams({ date, start: activeStart, dur: durKey }, { replace: true });
-  }, [date, activeStart, durKey, setParams, user]);
+    if (user) setParams({ date, start: activeStart, hours: String(activeHours), dur: effectiveDurKey }, { replace: true });
+  }, [date, activeStart, activeHours, effectiveDurKey, setParams, user]);
 
-  // Availability: the room scans while it loads, then desks go grey where taken.
+  // Availability & clash check: scans the room, flags clashes, and updates taken desks.
   const seq = useRef(0);
   const load = useCallback(async () => {
     const my = ++seq.current;
-    setChecking(true);
     setErr('');
+    setClashedCodes([]);
+    if (isWeekend) {
+      setChecking(false);
+      setCheckedKey('');
+      setTaken(Array.from({ length: 48 }, (_, i) => i));
+      useStore.getState().clear();
+      setAvail(null);
+      setErr('Saturdays and Sundays are dedicated to weekend events. Pick a weekday (Mon–Fri) for single desks, or use Events / Classes & room.');
+      setPhase('idle');
+      return;
+    }
+    setChecking(true);
     setPhase('loading');
     try {
-      const q = `startAt=${encodeURIComponent(iso(date, activeStart))}&endAt=${encodeURIComponent(iso(date, end))}&durationType=${durKey}`;
-      const [res] = await Promise.all([api<Availability>(`/room/availability?${q}`), new Promise((r) => setTimeout(r, live.reduced ? 0 : 900))]);
+      const q = `startAt=${encodeURIComponent(iso(date, activeStart))}&endAt=${encodeURIComponent(iso(date, end))}&durationType=${effectiveDurKey}`;
+      const [res] = await Promise.all([api<Availability>(`/room/availability?${q}`), new Promise((r) => setTimeout(r, live.reduced ? 0 : 600))]);
       if (my !== seq.current) return;
       const map = new Map<number, number>();
       const taken: number[] = [];
@@ -253,20 +311,32 @@ export function Book() {
       seatIds.current = map;
       setTaken(taken);
       setAvail(res);
+      setCheckedKey(windowKey);
       const st = useStore.getState();
+      const clashed = st.selected.filter((i) => taken.includes(i));
       const keep = st.selected.filter((i) => !taken.includes(i));
-      if (keep.length !== st.selected.length) useStore.setState({ selected: keep });
+      if (clashed.length > 0) {
+        const codes = clashed.map(codeOfIndex);
+        setClashedCodes(codes);
+        useStore.setState({ selected: keep });
+        if (!res.isFullRoomBlocked && (res.availableCount ?? 48) > 0) {
+          setErr(`Clash detected: ${codes.join(', ')} ${codes.length === 1 ? 'is' : 'are'} already booked during ${ampm(activeStart)} – ${ampm(end)}. Pick open desks or adjust hours.`);
+        }
+      }
       if (res.isFullRoomBlocked) setErr(res.blockReason ?? 'The room is closed for this time.');
       else if (res.availableCount === 0) setErr(res.pendingHoldNotice ?? 'All 48 seats are already booked for this time.');
     } catch (e) {
-      if (my === seq.current) setErr(e instanceof Error ? e.message : "Couldn't check the room. Try again.");
+      if (my === seq.current) {
+        setCheckedKey('');
+        setErr(e instanceof Error ? e.message : "Couldn't check the room. Try again.");
+      }
     } finally {
       if (my === seq.current) {
         setChecking(false);
         if (live.fx.phase === 'loading') setPhase('idle');
       }
     }
-  }, [date, activeStart, end, durKey]);
+  }, [date, activeStart, end, effectiveDurKey, isWeekend, windowKey]);
 
   useEffect(() => {
     if (stage === 'pick' && user) void load();
@@ -319,8 +389,11 @@ export function Book() {
 
   const continueFromPick = () => {
     setErr('');
-    if (n === 0) return setErr('Tap at least one desk in the room.');
+    if (isWeekend) return setErr('Saturdays and Sundays are dedicated to weekend events. Pick a weekday (Mon–Fri) for single desks.');
+    if (checking || checkedKey !== windowKey) return setErr('Check for clashes first.');
     if (avail?.isFullRoomBlocked) return setErr(avail.blockReason ?? 'The room is closed for this time.');
+    if (avail?.availableCount === 0) return setErr(avail.pendingHoldNotice ?? 'All 48 seats are already booked for this time.');
+    if (n === 0) return setErr('Tap at least one desk in the room (or in the A1–H6 seat grid).');
     setStage('food');
   };
 
@@ -370,7 +443,7 @@ export function Book() {
       const b = await api<Booking>('/bookings/individual', {
         startAt: iso(date, activeStart),
         endAt: iso(date, end),
-        durationType: durKey,
+        durationType: effectiveDurKey,
         seatIds: ids,
         purpose: 'Focus work',
         ...(foodOrder ? { foodOrder } : {}),
@@ -404,7 +477,7 @@ export function Book() {
 
   const downloadReceipt = () => {
     if (!booking) return;
-    const blob = new Blob([receiptText(booking, paidSeats, durationText(dur.key, dur.hours))], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([receiptText(booking, paidSeats, durationText(effectiveDurKey, activeHours))], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `stemup-receipt-${booking.booking_code}.txt`;
@@ -439,6 +512,129 @@ export function Book() {
   const bookingSeatCharge = booking ? booking.room_subtotal_inr ?? booking.total_price_inr - (booking.food_subtotal_inr ?? 0) : seatSubtotal;
   const bookingFoodCharge = booking ? booking.food_subtotal_inr ?? 0 : foodSubtotal;
 
+  const mobileRoomOnly = isCompact && stage === 'pick' && mobileStep === 'room';
+  const showSeatGrid = (
+    <div className="seat-grid" role="group" aria-label="48-seat classroom grid A1 to H6">
+      <div className="seat-grid-head">Front screen · A (front) → H (last row)</div>
+      {['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((row, rIdx) => (
+        <div key={row} className="seat-grid-row">
+          <span className="seat-row-lbl num">{row}</span>
+          {[0, 1, 2].map((c) => {
+            const idx = rIdx * 6 + c;
+            const seatInfo = avail?.seats.find((s) => seatIndex(s.rowLabel, s.colNumber) === idx);
+            const isTaken = isWeekend || !!avail?.isFullRoomBlocked || (seatInfo ? seatInfo.status !== 'available' : false);
+            const isSel = selected.includes(idx);
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={isTaken}
+                aria-pressed={isSel}
+                className={`seat-cell num ${isSel ? 'on' : ''}`}
+                onClick={() => useStore.getState().toggle(idx)}
+              >
+                {row}
+                {c + 1}
+              </button>
+            );
+          })}
+          <span className="seat-aisle" aria-hidden />
+          {[3, 4, 5].map((c) => {
+            const idx = rIdx * 6 + c;
+            const seatInfo = avail?.seats.find((s) => seatIndex(s.rowLabel, s.colNumber) === idx);
+            const isTaken = isWeekend || !!avail?.isFullRoomBlocked || (seatInfo ? seatInfo.status !== 'available' : false);
+            const isSel = selected.includes(idx);
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={isTaken}
+                aria-pressed={isSel}
+                className={`seat-cell num ${isSel ? 'on' : ''}`}
+                onClick={() => useStore.getState().toggle(idx)}
+              >
+                {row}
+                {c + 1}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+
+  if (mobileRoomOnly) {
+    const blocked = isWeekend || !!avail?.isFullRoomBlocked || avail?.availableCount === 0;
+    const noticeMsg = err || (!isWeekend && !avail?.isFullRoomBlocked ? avail?.pendingHoldNotice : '') || '';
+    return (
+      <div className="mob-room-hud" aria-label="Pick seats in the 3D room">
+        <div className="mob-top-bar">
+          <div className="mob-top-meta">
+            <strong>
+              {dayLabel} · {ampm(activeStart)} · {activeHours}h
+            </strong>
+            <span className={`pill ${checking ? 'wait' : blocked ? 'bad' : 'ok'}`}>
+              {checking ? 'Checking…' : isWeekend ? 'Weekends: Events' : blocked ? 'Unavailable' : `${avail?.availableCount ?? 48} free`}
+            </span>
+          </div>
+          <div className="mob-top-acts">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMobileStep('details')}>
+              Time &amp; hrs
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" aria-pressed={showGrid} onClick={() => setShowGrid((v) => !v)}>
+              {showGrid ? '3D room' : 'A1–H6 grid'}
+            </button>
+          </div>
+        </div>
+
+        {showGrid && (
+          <div className="mob-grid-wrap">
+            <div className="mob-grid-card">{showSeatGrid}</div>
+          </div>
+        )}
+
+        <div className="mob-bottom-stack">
+          {noticeMsg && (
+            <p className={`note ${err ? 'bad' : ''}`} role="status" style={{ margin: 0 }}>
+              {noticeMsg}
+            </p>
+          )}
+          <div className="mob-bottom-bar">
+            <div className="mob-bottom-info">
+              {n > 0 ? (
+                <>
+                  <strong className="num">{selectedSeatCodes.join(', ')}</strong>
+                  <span>
+                    {n} {n === 1 ? 'seat' : 'seats'} · <b className="num">{inr(seatSubtotal)}</b>
+                    <button type="button" className="linkish inline-edit" onClick={() => useStore.getState().clear()}>
+                      Clear
+                    </button>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <strong>Tap any desk in the room</strong>
+                  <span>{hovered !== null ? `Hovering ${codeOfIndex(hovered)}` : 'All 8 rows (A–H) shown above'}</span>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              className="btn btn-amber"
+              disabled={checking || blocked || n === 0}
+              onClick={() => {
+                setShowGrid(false);
+                setMobileStep('details');
+              }}
+            >
+              Next: Time &amp; hrs →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <main className="login book">
       <section className="card" aria-labelledby="b-h">
@@ -451,6 +647,7 @@ export function Book() {
               onClick={() => {
                 setErr('');
                 setStage('pick');
+                if (isCompact) setMobileStep('room');
               }}
             >
               1. Desks
@@ -488,17 +685,42 @@ export function Book() {
 
         {stage === 'pick' && (
           <>
-            <h1 id="b-h">Pick your desks.</h1>
+            {isCompact && (
+              <div className="top-line" style={{ marginBottom: 8 }}>
+                <button
+                  type="button"
+                  className="linkish"
+                  onClick={() => {
+                    setShowGrid(false);
+                    setMobileStep('room');
+                  }}
+                >
+                  ← Back to 3D seats
+                </button>
+                <span className="fine-d num" style={{ margin: 0 }}>
+                  {n > 0 ? selectedSeatCodes.join(', ') : 'No seats yet'}
+                </span>
+              </div>
+            )}
+            <h1 id="b-h">{isCompact ? 'Time & hours.' : 'Pick your desks.'}</h1>
             <p className="sub" aria-live="polite">
-              {checking ? 'Checking the room…' : 'Tap desks in the room. Dark ones are taken.'}
+              {checking
+                ? 'Checking for clashes…'
+                : isCompact
+                  ? 'Set your day, start time, and hours. Clashes check automatically.'
+                  : hovered !== null
+                    ? `Hovering Desk ${codeOfIndex(hovered)}${hovered >= 36 ? ' (back row)' : hovered < 18 ? ' (front row)' : ''}`
+                    : 'Tap desks in the 3D room (or A1–H6 grid). Dark ones are taken.'}
             </p>
-            <button type="button" className="set-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-              <span>
-                {dayLabel} · {ampm(activeStart)} · {dur.label}
-              </span>
-              <span aria-hidden>{open ? 'Hide' : 'Change'}</span>
-            </button>
-            <div className={`fields ${open ? 'open' : ''}`}>
+            {!isCompact && (
+              <button type="button" className="set-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+                <span>
+                  {dayLabel} · {ampm(activeStart)} · {activeHours}h
+                </span>
+                <span aria-hidden>{open ? 'Hide' : 'Change'}</span>
+              </button>
+            )}
+            <div className={`fields ${isCompact || open ? 'open' : ''}`}>
               <div className="two">
                 <div>
                   <label htmlFor="bd">Day</label>
@@ -519,30 +741,83 @@ export function Book() {
                   </div>
                 </div>
               </div>
-              <label>How long</label>
-              <div className="seg five" role="radiogroup" aria-label="How long">
-                {DURATIONS.map((d) => (
-                  <button key={d.key} type="button" role="radio" aria-checked={d.key === durKey} className={d.key === durKey ? 'on' : ''} onClick={() => setDur(d.key)}>
-                    {d.label}
+
+              <div className="top-line" style={{ marginTop: 12 }}>
+                <label htmlFor="bh" style={{ margin: 0 }}>
+                  Number of hours
+                </label>
+                <span className="fine-d" style={{ margin: 0 }}>
+                  {ampm(activeStart)} – {ampm(end)}
+                </span>
+              </div>
+              <div className="hours-row">
+                <div className="step" role="group" aria-label="Number of hours">
+                  <button
+                    type="button"
+                    aria-label="Fewer hours"
+                    disabled={activeHours <= 1}
+                    onClick={() => setHours(Math.max(1, activeHours - 1))}
+                  >
+                    −
                   </button>
-                ))}
+                  <output id="bh" aria-live="polite" style={{ minWidth: 56 }}>
+                    {activeHours} {activeHours === 1 ? 'hr' : 'hrs'}
+                  </output>
+                  <button
+                    type="button"
+                    aria-label="More hours"
+                    disabled={activeHours >= maxHours}
+                    onClick={() => setHours(Math.min(maxHours, activeHours + 1))}
+                  >
+                    +
+                  </button>
+                </div>
+                <span className="fine-d num" style={{ margin: 0 }}>
+                  {inr(unit)} / seat
+                </span>
               </div>
             </div>
+
+            {!isWeekend && checking && (
+              <p className="note" role="status" style={{ marginTop: 10 }}>
+                Checking for clashes across {activeHours} {activeHours === 1 ? 'hour' : 'hours'}…
+              </p>
+            )}
+            {!isWeekend && checkedKey === windowKey && !checking && avail && !avail.isFullRoomBlocked && (avail.availableCount ?? 48) > 0 && clashedCodes.length === 0 && (
+              <p className="note ok-note" role="status" style={{ marginTop: 10 }}>
+                No clashes for {activeHours} {activeHours === 1 ? 'hour' : 'hours'} ({ampm(activeStart)} – {ampm(end)}) ·{' '}
+                {n > 0 ? `${selectedSeatCodes.join(', ')} ready to book.` : `${avail.availableCount ?? 48} of 48 seats available.`}
+              </p>
+            )}
+
+            <div className="top-line" style={{ marginTop: 10 }}>
+              <button type="button" className="linkish inline-edit" style={{ marginLeft: 0 }} onClick={() => setShowGrid((v) => !v)}>
+                {showGrid ? 'Hide A1–H6 seat grid' : 'Pick from A1–H6 seat grid'}
+              </button>
+              {n > 0 && (
+                <button type="button" className="linkish inline-edit" onClick={() => useStore.getState().clear()}>
+                  Clear seats ({n})
+                </button>
+              )}
+            </div>
+
+            {showGrid && showSeatGrid}
+
             <div className="sum">
               <span>
                 {n > 0 ? (
                   <>
-                    <strong className="num">{selectedSeatCodes.join(', ')}</strong> · {dayLabel}, {ampm(activeStart)} to {ampm(end)}
+                    <strong className="num">{selectedSeatCodes.join(', ')}</strong> · {dayLabel}, {ampm(activeStart)} to {ampm(end)} ({activeHours}h)
                   </>
                 ) : (
                   <>
-                    <strong className="num">0</strong> desks · {dayLabel}, {ampm(activeStart)} to {ampm(end)}
+                    <strong className="num">0</strong> desks · {dayLabel}, {ampm(activeStart)} to {ampm(end)} ({activeHours}h)
                   </>
                 )}
               </span>
               <strong className="num">{inr(seatSubtotal)}</strong>
             </div>
-            {!avail?.isFullRoomBlocked && (avail?.availableCount ?? 48) > 0 && avail?.pendingHoldNotice && (
+            {!isWeekend && !avail?.isFullRoomBlocked && (avail?.availableCount ?? 48) > 0 && avail?.pendingHoldNotice && (
               <p className="note" role="status" style={{ marginTop: 10 }}>
                 {avail.pendingHoldNotice}
               </p>
@@ -550,9 +825,19 @@ export function Book() {
             <p className="err" role="alert">
               {err}
             </p>
-            <button className="btn btn-amber btn-lg wide" disabled={busy || checking || n === 0 || !!avail?.isFullRoomBlocked || avail?.availableCount === 0} onClick={continueFromPick}>
-              {n === 0 ? 'Tap a desk to start' : `Continue · ${inr(seatSubtotal)}`}
-            </button>
+            {isCompact && n === 0 && !isWeekend && !avail?.isFullRoomBlocked && avail?.availableCount !== 0 ? (
+              <button type="button" className="btn btn-amber btn-lg wide" onClick={() => setMobileStep('room')}>
+                Pick seats in 3D room →
+              </button>
+            ) : (
+              <button
+                className="btn btn-amber btn-lg wide"
+                disabled={busy || checking || isWeekend || checkedKey !== windowKey || n === 0 || !!avail?.isFullRoomBlocked || avail?.availableCount === 0}
+                onClick={continueFromPick}
+              >
+                {checking ? 'Checking clashes…' : n === 0 ? 'Tap a desk to start' : `Continue · ${inr(seatSubtotal)}`}
+              </button>
+            )}
           </>
         )}
 
@@ -685,7 +970,7 @@ export function Book() {
               </div>
               <div className="review-row">
                 <span>Duration</span>
-                <strong>{durationText(dur.key, dur.hours)}</strong>
+                <strong>{durationText(effectiveDurKey, activeHours)}</strong>
               </div>
               <div className="review-row">
                 <span>

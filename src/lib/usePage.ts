@@ -30,6 +30,7 @@ export function usePage(cfg: PageCfg) {
       live.shiftY = 0;
       live.zoom = 1;
       live.lit = null;
+      live.mobileRoomFocus = false;
       live.fx.phase = 'idle';
       useStore.getState().clear();
     };

@@ -69,7 +69,7 @@ export function Events() {
   const nav = useNavigate();
   const user = useAuth((s) => s.user);
   const authReady = useAuth((s) => s.ready);
-  usePage({ page: 'events', chapter: 2, shiftX: 0.2, shiftY: 0.2, zoom: 1.28, lit: true });
+  usePage({ page: 'events', chapter: 2, shiftX: 0.26, shiftY: 0.25, zoom: 1.12, lit: true });
 
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [myPasses, setMyPasses] = useState<SavedTicket[]>([]);

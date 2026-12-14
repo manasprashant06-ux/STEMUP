@@ -25,7 +25,7 @@ export const useStore = create<State>((set, get) => ({
   ready: false,
   toggle: (i) => {
     const s = get().selected;
-    set({ selected: s.includes(i) ? s.filter((x) => x !== i) : [...s, i].slice(-12) });
+    set({ selected: s.includes(i) ? s.filter((x) => x !== i) : [...s, i].slice(-48) });
   },
   clear: () => set({ selected: [] }),
   setHovered: (i) => set({ hovered: i }),
@@ -45,6 +45,8 @@ export const live = {
   /** Extra scene shift (fractions of width / height) so the page's panel never covers the room. */
   shiftX: 0,
   shiftY: 0,
+  /** Full-screen mobile/iPad seat picker mode: centers the entire 3D classroom with no card covering it. */
+  mobileRoomFocus: false,
   /** Camera distance multiplier (1 = default). */
   zoom: 1,
   /** Drives the 3D booking effects: loading wave, held pulse, coins, confetti, decline shake. */

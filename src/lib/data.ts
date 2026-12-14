@@ -9,6 +9,19 @@ export const DURATIONS = [
   { key: 'full_day', label: '10h', hours: 10, price: 599 },
 ] as const;
 
+export function durationKeyForHours(hours: number): string {
+  if (hours <= 1) return '1h';
+  if (hours <= 2) return '2h';
+  if (hours <= 3) return '3h';
+  if (hours <= 5) return 'half_day';
+  return 'full_day';
+}
+
+export function priceForHours(hours: number): number {
+  const key = durationKeyForHours(hours);
+  return DURATIONS.find((d) => d.key === key)?.price ?? Math.max(1, hours) * 99;
+}
+
 export const ROOM_HOURLY = 2900;
 export const BULK_SEAT_HOURLY = 75;
 export const SMART_BOARD_HOURLY = 50;

@@ -540,7 +540,8 @@ function availability(q: URLSearchParams) {
         : `${pendingBulkSeats} ${pendingBulkSeats === 1 ? 'seat has' : 'seats have'} been booked by an organisation and ${pendingBulkSeats === 1 ? 'is' : 'are'} in the approval stage. If not approved, bookings for those seats will be opened. Please try again after 45 mins or 1 hour.`;
   }
 
-  const dur = q.get('durationType') ?? '2h';
+  const hrs = Math.max(1, Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 3600000));
+  const dur = q.get('durationType') ?? (hrs <= 1 ? '1h' : hrs <= 2 ? '2h' : hrs <= 3 ? '3h' : hrs <= 5 ? 'half_day' : 'full_day');
   const matchedRule = state.pricing.find((p) => p.booking_category === 'individual' && p.duration_type === dur);
   const unitPrice = matchedRule?.price_inr ?? { '1h': 99, '2h': 179, '3h': 249, half_day: 349, full_day: 599 }[dur] ?? 179;
   return {

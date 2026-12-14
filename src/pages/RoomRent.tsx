@@ -4,7 +4,7 @@ import { api, useAuth } from '../lib/auth';
 import { ADMIN_PHONE, ADMIN_TEL, BULK_SEAT_HOURLY, CANCELLATION_POLICY, ROOM_HOURLY, SMART_BOARD_HOURLY, inr } from '../lib/data';
 import { ampm, fmtDay, hhmm, todayIST } from '../lib/format';
 import { usePage } from '../lib/usePage';
-import { useStore } from '../lib/store';
+import { live, useStore } from '../lib/store';
 import { Panel } from '../ui/Panel';
 import type { Booking } from '../lib/pay';
 
@@ -113,7 +113,7 @@ const seatCode = (i: number) => `${'ABCDEFGH'[Math.floor(i / 6)]}${(i % 6) + 1}`
 
 export function RoomRent() {
   const user = useAuth((s) => s.user);
-  usePage({ page: 'room', chapter: 2, shiftX: 0.2, shiftY: 0.2, zoom: 1.28, lit: true });
+  usePage({ page: 'room', chapter: 2, shiftX: 0.26, shiftY: 0.25, zoom: 1.12, lit: true });
 
   const [stage, setStage] = useState<Stage>('setup');
   const [scope, setScope] = useState<Scope>('full');
@@ -136,7 +136,10 @@ export function RoomRent() {
 
   useEffect(() => {
     setSmartBoard(false);
-    return () => setSmartBoard(true);
+    return () => {
+      setSmartBoard(true);
+      useStore.getState().clear();
+    };
   }, [setSmartBoard]);
 
   // Conflict check
@@ -156,9 +159,26 @@ export function RoomRent() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [sent, setSent] = useState<InstitutionalResponse | null>(null);
+  const [isCompact, setIsCompact] = useState(() => window.matchMedia('(max-width: 1024px)').matches);
+  const [mobilePickingSeats, setMobilePickingSeats] = useState(false);
 
   const selected = useStore((s) => s.selected);
   const syncingRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1024px)');
+    const onChange = () => setIsCompact(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    live.mobileRoomFocus = isCompact && scope === 'bulk' && stage === 'setup' && mobilePickingSeats;
+    return () => {
+      live.mobileRoomFocus = false;
+    };
+  }, [isCompact, scope, stage, mobilePickingSeats]);
 
   const endHour = Math.min(22, startHour + hours);
   const startTime = hhmm(startHour);
@@ -420,6 +440,40 @@ export function RoomRent() {
     .map(([, l]) => l)
     .join(', ');
 
+  if (isCompact && scope === 'bulk' && stage === 'setup' && mobilePickingSeats) {
+    const pickedCodes = [...selected].sort((a, b) => a - b).map(seatCode);
+    return (
+      <div className="mob-room-hud" aria-label="Pick batch seats in 3D room">
+        <div className="mob-top-bar">
+          <div className="mob-top-meta">
+            <strong>Tap batch seats (2–47)</strong>
+            <span className="pill ok">{effectiveSeats} selected</span>
+          </div>
+          <div className="mob-top-acts">
+            {customSeats && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCustomSeats(false)}>
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="mob-bottom-stack">
+          <div className="mob-bottom-bar">
+            <div className="mob-bottom-info">
+              <strong className="num">{customSeats ? pickedCodes.slice(0, 6).join(', ') + (pickedCodes.length > 6 ? ` +${pickedCodes.length - 6}` : '') : `${effectiveSeats} batch seats`}</strong>
+              <span>
+                <b className="num">{inr(spacePerSession)}</b> / session ({actualHours}h)
+              </span>
+            </div>
+            <button type="button" className="btn btn-amber" onClick={() => setMobilePickingSeats(false)}>
+              Done →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (stage === 'sent' && sent) {
     const codes = sent.bookings?.map((b) => b.booking_code).filter(Boolean) ?? (sent.booking_code ? [sent.booking_code] : []);
     return (
@@ -587,6 +641,11 @@ export function RoomRent() {
                   </button>
                 </div>
               </div>
+              {isCompact && (
+                <button type="button" className="btn btn-ghost btn-sm wide" style={{ marginTop: 10 }} onClick={() => setMobilePickingSeats(true)}>
+                  Tap desks in full-screen 3D room
+                </button>
+              )}
               {customSeats && (
                 <button type="button" className="linkish" style={{ marginTop: 4, fontSize: 13 }} onClick={() => setCustomSeats(false)}>
                   Reset custom desk picks

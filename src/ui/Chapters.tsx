@@ -47,6 +47,14 @@ export function Chapters() {
             <li>QR pass for check-in</li>
             <li>Weekdays 7 AM to 10 PM</li>
           </ul>
+          <div className="cta-row hero-mob-cta intro-rise" style={{ ['--d' as string]: '160ms' }}>
+            <SmartLink className="btn btn-amber" href={bookingHref('seat', { date: day.value, dur: durKey })}>
+              Book a seat
+            </SmartLink>
+            <SmartLink className="btn btn-ghost" href={bookingHref('room')}>
+              Classes &amp; room
+            </SmartLink>
+          </div>
         </div>
         <div className={`nudge ${picked ? 'gone' : ''}`} aria-hidden>
           <span className="sticker amber">psst. tap a desk</span>
