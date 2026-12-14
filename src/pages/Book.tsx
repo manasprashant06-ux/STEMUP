@@ -54,6 +54,8 @@ const endOf = (start: string, hours: number) => {
   const m = Math.min(22 * 60, Number(start.slice(0, 2)) * 60 + hours * 60);
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
+const durationTypeFor = (minutes: number) =>
+  minutes <= 60 ? '1h' : minutes <= 120 ? '2h' : minutes <= 180 ? '3h' : minutes <= 300 ? 'half_day' : 'full_day';
 const iso = (d: string, t: string) => `${d}T${t}:00+05:30`;
 const ampm = (t: string) => {
   const h = Number(t.slice(0, 2));
@@ -81,9 +83,10 @@ function nearestSlot(slots: string[], targetMin: number): string {
 }
 
 function durationText(key: string, hours: number): string {
-  if (key === 'half_day') return '5 hours (Half day)';
-  if (key === 'full_day') return '10 hours (Full day)';
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  if (key === 'half_day' && hours === 5) return '5 hours (Half day)';
+  if (key === 'full_day' && hours === 10) return '10 hours (Full day)';
+  const rounded = Math.round(hours * 2) / 2;
+  return `${rounded} ${rounded === 1 ? 'hour' : 'hours'}`;
 }
 
 export function Book() {
@@ -97,8 +100,17 @@ export function Book() {
   const durKey = useStore((s) => s.durKey);
   const setDur = useStore((s) => s.setDur);
 
+  const initialDuration = DURATIONS.find((d) => d.key === params.get('dur')) ?? DURATIONS.find((d) => d.key === durKey) ?? DURATIONS[1];
+  const initialStart = STARTS.includes(params.get('start') ?? '') ? params.get('start')! : '10:00';
   const [date, setDate] = useState(params.get('date') || nextWeekday().value);
-  const [start, setStart] = useState(STARTS.includes(params.get('start') ?? '') ? params.get('start')! : '10:00');
+  const [start, setStart] = useState(initialStart);
+  const [endTime, setEndTime] = useState(() => {
+    const requestedEnd = params.get('end');
+    const defaultEnd = endOf(initialStart, initialDuration.hours);
+    return requestedEnd && /^\d{2}:\d{2}$/.test(requestedEnd) && toMinutes(requestedEnd) > toMinutes(initialStart) && toMinutes(requestedEnd) <= Math.min(22 * 60, toMinutes(initialStart) + 12 * 60)
+      ? requestedEnd
+      : defaultEnd;
+  });
   const [avail, setAvail] = useState<Availability | null>(null);
   const [checking, setChecking] = useState(true);
   const [stage, setStage] = useState<Stage>('pick');
@@ -121,15 +133,27 @@ export function Book() {
   const idKey = useRef(uid());
   const seatIds = useRef<Map<number, number>>(new Map()); // desk index to server seat id
 
-  const dur = DURATIONS.find((d) => d.key === durKey) ?? DURATIONS[1];
-  const starts = useMemo(() => STARTS.filter((t) => Number(t.slice(0, 2)) + dur.hours <= 22), [dur.hours]);
-  const activeStart = starts.includes(start) ? start : starts[0];
-  const end = endOf(activeStart, dur.hours);
+  const activeStart = STARTS.includes(start) ? start : STARTS[0];
+  const maxEndMinutes = Math.min(22 * 60, toMinutes(activeStart) + 12 * 60);
+  const endOptions = useMemo(() => Array.from({ length: Math.max(0, Math.floor((maxEndMinutes - toMinutes(activeStart)) / 30) - 1) }, (_, i) => fromMinutes(toMinutes(activeStart) + (i + 2) * 30)), [activeStart, maxEndMinutes]);
+  const end = endOptions.includes(endTime) ? endTime : endOptions[endOptions.length - 1];
+  const durationMinutes = toMinutes(end) - toMinutes(activeStart);
+  const durationHours = durationMinutes / 60;
+  const activeDurKey = durationTypeFor(durationMinutes);
+  const dur = DURATIONS.find((d) => d.key === activeDurKey) ?? DURATIONS[1];
   const unit = avail?.pricing.unitSeatPriceInr ?? dur.price;
   const n = selected.length;
   const seatSubtotal = n * unit;
 
   const slots = useMemo(() => buildServingSlots(activeStart, end), [activeStart, end]);
+
+  useEffect(() => {
+    if (end !== endTime) setEndTime(end);
+  }, [end, endTime]);
+
+  useEffect(() => {
+    if (durKey !== activeDurKey) setDur(activeDurKey);
+  }, [activeDurKey, durKey, setDur]);
 
   // Keep serving times inside the selected booking window.
   useEffect(() => {
@@ -164,7 +188,7 @@ export function Book() {
     live.chapter = 2;
     live.shiftX = 0.2;
     live.shiftY = 0.2;
-    live.zoom = 1.28;
+    live.zoom = 1.5;
     return () => {
       live.page = 'home';
       live.shiftX = 0;
@@ -230,8 +254,8 @@ export function Book() {
 
   // Keep the link shareable.
   useEffect(() => {
-    if (user) setParams({ date, start: activeStart, dur: durKey }, { replace: true });
-  }, [date, activeStart, durKey, setParams, user]);
+    if (user) setParams({ date, start: activeStart, end, dur: activeDurKey }, { replace: true });
+  }, [date, activeStart, end, activeDurKey, setParams, user]);
 
   // Availability: the room scans while it loads, then desks go grey where taken.
   const seq = useRef(0);
@@ -241,7 +265,7 @@ export function Book() {
     setErr('');
     setPhase('loading');
     try {
-      const q = `startAt=${encodeURIComponent(iso(date, activeStart))}&endAt=${encodeURIComponent(iso(date, end))}&durationType=${durKey}`;
+      const q = `startAt=${encodeURIComponent(iso(date, activeStart))}&endAt=${encodeURIComponent(iso(date, end))}&durationType=${activeDurKey}`;
       const [res] = await Promise.all([api<Availability>(`/room/availability?${q}`), new Promise((r) => setTimeout(r, live.reduced ? 0 : 900))]);
       if (my !== seq.current) return;
       const map = new Map<number, number>();
@@ -267,7 +291,7 @@ export function Book() {
         if (live.fx.phase === 'loading') setPhase('idle');
       }
     }
-  }, [date, activeStart, end, durKey]);
+  }, [date, activeStart, end, activeDurKey]);
 
   useEffect(() => {
     if (stage === 'pick' && user) void load();
@@ -375,7 +399,7 @@ export function Book() {
       const b = await api<Booking>('/bookings/individual', {
         startAt: iso(date, activeStart),
         endAt: iso(date, end),
-        durationType: durKey,
+        durationType: activeDurKey,
         seatIds: ids,
         purpose: 'Focus work',
         ...(foodOrder ? { foodOrder } : {}),
@@ -420,7 +444,7 @@ export function Book() {
 
   const downloadReceipt = () => {
     if (!booking) return;
-    const blob = new Blob([receiptText(booking, paidSeats, durationText(dur.key, dur.hours))], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([receiptText(booking, paidSeats, durationText(dur.key, durationHours))], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `localhost-receipt-${booking.booking_code}.txt`;
@@ -510,12 +534,12 @@ export function Book() {
             </p>
             <button type="button" className="set-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
               <span>
-                {dayLabel} · {ampm(activeStart)} · {dur.label}
+                {dayLabel} · {ampm(activeStart)}–{ampm(end)}
               </span>
               <span aria-hidden>{open ? 'Hide' : 'Change'}</span>
             </button>
             <div className={`fields ${open ? 'open' : ''}`}>
-              <div className="two">
+              <div className="two booking-times">
                 <div>
                   <label htmlFor="bd">Day</label>
                   <div className="field">
@@ -526,7 +550,7 @@ export function Book() {
                   <label htmlFor="bs">Start</label>
                   <div className="field">
                     <select id="bs" value={activeStart} onChange={(e) => setStart(e.target.value)}>
-                      {starts.map((t) => (
+                      {STARTS.map((t) => (
                         <option key={t} value={t}>
                           {ampm(t)}
                         </option>
@@ -534,11 +558,20 @@ export function Book() {
                     </select>
                   </div>
                 </div>
+                <div>
+                  <label htmlFor="be">End</label>
+                  <div className="field">
+                    <select id="be" value={end} onChange={(e) => setEndTime(e.target.value)}>
+                      {endOptions.map((t) => <option key={t} value={t}>{ampm(t)}</option>)}
+                    </select>
+                  </div>
+                </div>
               </div>
+              <p className="time-help">Seats are checked for the full time range. Choose between 1 and 12 hours.</p>
               <label>How long</label>
               <div className="seg five" role="radiogroup" aria-label="How long">
                 {DURATIONS.map((d) => (
-                  <button key={d.key} type="button" role="radio" aria-checked={d.key === durKey} className={d.key === durKey ? 'on' : ''} onClick={() => setDur(d.key)}>
+                  <button key={d.key} type="button" role="radio" aria-checked={d.key === activeDurKey && durationHours === d.hours} className={d.key === activeDurKey && durationHours === d.hours ? 'on' : ''} onClick={() => { setDur(d.key); setEndTime(endOf(activeStart, d.hours)); }}>
                     {d.label}
                   </button>
                 ))}
@@ -747,7 +780,7 @@ export function Book() {
               </div>
               <div className="review-row">
                 <span>Duration</span>
-                <strong>{durationText(dur.key, dur.hours)}</strong>
+                <strong>{durationText(dur.key, durationHours)}</strong>
               </div>
               <div className="review-row">
                 <span>
