@@ -168,7 +168,7 @@ export function Chapters() {
           </div>
         </div>
         <footer className="foot">
-          <span>stemup · 4th Block Jayanagar, Bengaluru</span>
+          <span>LocalHost · 4th Block Jayanagar, Bengaluru</span>
           <span>
             Mon–Fri 7 AM–10 PM · Sat–Sun events · Admin:{' '}
             <a href={ADMIN_TEL} className="num">

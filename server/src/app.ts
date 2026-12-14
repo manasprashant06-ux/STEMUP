@@ -135,11 +135,14 @@ export function createApp(db: DbAdapter) {
     if (pgCode === '23P01') {
       // booking_seats_no_overlap exclusion constraint — the database refused a double booking.
       res.status(409).json({
-        error: { code: 'SEAT_ALREADY_BOOKED', message: 'One or more selected seats were just booked by someone else.' },
+        error: {
+          code: 'SEAT_ALREADY_BOOKED',
+          message: 'Someone else just booked one of the selected seats. Please choose another seat or try again.',
+        },
       });
       return;
     }
-    console.error('[StemUp API Error]', err);
+    console.error('[LocalHost API Error]', err);
     res.status(500).json({
       error: {
         code: 'INTERNAL_ERROR',

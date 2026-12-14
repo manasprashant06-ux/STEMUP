@@ -771,7 +771,7 @@ export async function mockApi(path: string, body: any, method: string): Promise<
         id: x.id,
         name: x.event_name ?? x.purpose ?? 'Weekend event',
         category: x.event_category ?? 'Meetup',
-        description: x.event_description ?? 'Community event at StemUp Jayanagar.',
+        description: x.event_description ?? 'Community event at LocalHost Jayanagar.',
         start_at: x.start_at,
         end_at: x.end_at,
         ticket_price_inr: x.ticket_price_inr ?? 0,
@@ -1258,7 +1258,7 @@ export async function mockApi(path: string, body: any, method: string): Promise<
     const adm = requireAdm();
     const bk = state.bookings.find((x) => x.id === m![1]);
     if (!bk) throw new Error('Booking not found.');
-    const reason = String(body?.reason ?? 'Declined by StemUp Admin').trim();
+    const reason = String(body?.reason ?? 'Declined by LocalHost Admin').trim();
     Object.assign(bk, { status: 'rejected', approval_status: 'rejected', admin_notes: reason, hold_expires_at: null });
     state.notifications.unshift({
       id: 'n_' + rid(),
@@ -1275,7 +1275,7 @@ export async function mockApi(path: string, body: any, method: string): Promise<
     const adm = requireAdm();
     const bk = state.bookings.find((x) => x.id === m![1]);
     if (!bk) throw new Error('Booking not found.');
-    const reason = String(body?.reason ?? 'Cancelled by StemUp Admin').trim();
+    const reason = String(body?.reason ?? 'Cancelled by LocalHost Admin').trim();
     const refund = bk.payment_status === 'paid' ? bk.total_price_inr : 0;
     Object.assign(bk, {
       status: 'cancelled',
@@ -1532,7 +1532,7 @@ export async function mockApi(path: string, body: any, method: string): Promise<
     const serveMode: 'now' | 'scheduled' = body?.serveMode === 'scheduled' ? 'scheduled' : 'now';
     const servingTime = serveMode === 'now' ? new Date(Date.now() + 15 * 60_000).toISOString() : body?.servingTime ?? new Date().toISOString();
     const servingLabel = serveMode === 'now' ? 'Serve now (~15 mins)' : itemServingTime({ serving_time: servingTime, notes: null }, { name: '' });
-    const spot = String(body?.spot ?? '').trim() || (bk ? (bk.is_full_room ? 'Whole room' : `Desk ${seatCodes(bk.seat_ids).join(', ')}`) : 'StemUp workspace');
+    const spot = String(body?.spot ?? '').trim() || (bk ? (bk.is_full_room ? 'Whole room' : `Desk ${seatCodes(bk.seat_ids).join(', ')}`) : 'LocalHost workspace');
     const notes = String(body?.notes ?? '').trim() || null;
 
     const orderItems: SpotOrder['items'] = [];
@@ -1659,7 +1659,7 @@ export async function mockApi(path: string, body: any, method: string): Promise<
     const bk = body?.bookingId
       ? state.bookings.find((x) => x.id === body.bookingId && (!u || x.user_id === u.id || x.user_id === 'u1'))
       : undefined;
-    const spot = String(body?.spot ?? '').trim() || (bk ? (bk.is_full_room ? 'Whole room' : `Desk ${seatCodes(bk.seat_ids).join(', ')}`) : 'StemUp workspace');
+    const spot = String(body?.spot ?? '').trim() || (bk ? (bk.is_full_room ? 'Whole room' : `Desk ${seatCodes(bk.seat_ids).join(', ')}`) : 'LocalHost workspace');
     const nowIso = new Date().toISOString();
     const issue: VenueIssue = {
       id: 'iss_' + rid(),

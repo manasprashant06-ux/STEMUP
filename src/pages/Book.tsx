@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { api, useAuth } from '../lib/auth';
+import { ApiError, api, useAuth } from '../lib/auth';
 import { ADMIN_PHONE, ADMIN_TEL, CANCELLATION_POLICY, DURATIONS, durationKeyForHours, inr, nextWeekday, priceForHours } from '../lib/data';
 import { live, useStore } from '../lib/store';
 import {
@@ -54,6 +54,8 @@ const endOf = (start: string, hours: number) => {
   const m = Math.min(22 * 60, Number(start.slice(0, 2)) * 60 + hours * 60);
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
+const durationTypeFor = (minutes: number) =>
+  minutes <= 60 ? '1h' : minutes <= 120 ? '2h' : minutes <= 180 ? '3h' : minutes <= 300 ? 'half_day' : 'full_day';
 const iso = (d: string, t: string) => `${d}T${t}:00+05:30`;
 const ampm = (t: string) => {
   const h = Number(t.slice(0, 2));
@@ -369,6 +371,10 @@ export function Book() {
         return `${'ABCDEFGH'[Math.floor(i / 6)]}${(i % 6) + 1}`;
       });
   }, [selected, avail]);
+  const seatsByIndex = useMemo(
+    () => new Map((avail?.seats ?? []).map((seat) => [seatIndex(seat.rowLabel, seat.colNumber), seat])),
+    [avail],
+  );
 
   const updateMealQty = (key: MealKey, nextQty: number, max: number) => {
     const clamped = Math.max(0, Math.min(max, nextQty));
@@ -453,7 +459,18 @@ export function Book() {
       await settlePayment(b, decline);
     } catch (e) {
       setBusy(false);
-      setErr(e instanceof Error ? e.message : 'Booking failed. Try again.');
+      // Refresh first so a seat won by another customer is removed from this selection.
+      // load() clears the current message, so surface the conflict after it completes.
+      await load();
+      if (e instanceof ApiError && e.status === 409) {
+        setErr(
+          /try again|another seat/i.test(e.message)
+            ? e.message
+            : `${e.message} Please choose another seat or try again.`
+        );
+      } else {
+        setErr(e instanceof Error ? e.message : 'Booking failed. Try again.');
+      }
     }
   };
 
@@ -470,7 +487,7 @@ export function Book() {
     const blob = new Blob([calendarFile(booking, paidSeats)], { type: 'text/calendar' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `stemup-${booking.booking_code}.ics`;
+    a.download = `localhost-${booking.booking_code}.ics`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -480,7 +497,7 @@ export function Book() {
     const blob = new Blob([receiptText(booking, paidSeats, durationText(effectiveDurKey, activeHours))], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `stemup-receipt-${booking.booking_code}.txt`;
+    a.download = `localhost-receipt-${booking.booking_code}.txt`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -732,7 +749,7 @@ export function Book() {
                   <label htmlFor="bs">Start</label>
                   <div className="field">
                     <select id="bs" value={activeStart} onChange={(e) => setStart(e.target.value)}>
-                      {starts.map((t) => (
+                      {STARTS.map((t) => (
                         <option key={t} value={t}>
                           {ampm(t)}
                         </option>
@@ -802,7 +819,6 @@ export function Book() {
             </div>
 
             {showGrid && showSeatGrid}
-
             <div className="sum">
               <span>
                 {n > 0 ? (
@@ -1244,7 +1260,7 @@ export function Book() {
                 </div>
               )}
               <p className="fine-d" style={{ margin: 0, textAlign: 'center' }}>
-                Show this QR pass at the StemUp reception desk. Access it anytime in My Bookings.
+                Show this QR pass at the LocalHost reception desk. Access it anytime in My Bookings.
               </p>
             </div>
 

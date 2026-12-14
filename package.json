@@ -7,9 +7,10 @@
     "install:all": "npm install && npm --prefix server install",
     "dev": "vite --host",
     "dev:server": "npm --prefix server run dev",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "tsc --noEmit && vite build",
     "build:server": "npm --prefix server run build",
-    "build:all": "npm run build && npm --prefix server run build",
+    "build:all": "npm run build",
     "preview": "vite preview --host",
     "start": "npm --prefix server start",
     "test": "npm --prefix server test"

@@ -63,7 +63,7 @@ export function screenTexture(): THREE.CanvasTexture {
   g.fillStyle = '#f4ead9';
   g.font = '800 120px "Bricolage Grotesque", system-ui, sans-serif';
   g.textBaseline = 'alphabetic';
-  g.fillText('stemup', 240, 190);
+  g.fillText('LocalHost', 240, 190);
   g.fillStyle = '#ffb020';
   g.font = '700 30px "JetBrains Mono", monospace';
   g.fillText('48 seats · tap one', 244, 250);

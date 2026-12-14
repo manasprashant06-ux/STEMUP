@@ -31,6 +31,13 @@ export function Nav() {
   const isAdmin = user?.role === 'admin';
   const first = user?.fullName?.trim().split(/\s+/)[0];
   const cta = bookingHref('seat', { date: d.value, dur: '2h' });
+  const showBack = pathname !== '/' && pathname !== '/admin';
+
+  const goBack = () => {
+    const historyIndex = window.history.state?.idx;
+    if (typeof historyIndex === 'number' && historyIndex > 0) nav(-1);
+    else nav(isAdmin ? '/admin' : '/', { replace: true });
+  };
 
   const handleLogout = () => {
     logout();
@@ -38,11 +45,19 @@ export function Nav() {
   };
 
   return (
-    <header className="nav">
-      <Link to={isAdmin ? '/admin' : '/'} className="wordmark" aria-label={isAdmin ? 'StemUp admin dashboard' : 'StemUp home'}>
-        stemup
-        <span className="tag">{isAdmin ? 'admin' : 'jayanagar'}</span>
-      </Link>
+    <>
+      <header className="nav">
+        <div className="nav-brand-group">
+          {showBack && (
+            <button type="button" className="back-btn" onClick={goBack} aria-label="Go back">
+              <span aria-hidden>←</span><span>Back</span>
+            </button>
+          )}
+          <Link to={isAdmin ? '/admin' : '/'} className="wordmark" aria-label={isAdmin ? 'LocalHost admin dashboard' : 'LocalHost home'}>
+            LocalHost
+            <span className="tag">{isAdmin ? 'admin' : 'Jayanagar'}</span>
+          </Link>
+        </div>
 
       <nav aria-label="Primary" className="nav-links">
         {(isAdmin ? ADMIN_LINKS : LINKS).map((l) => (
@@ -71,12 +86,14 @@ export function Nav() {
           pathname !== '/login' && <Link className="btn btn-ghost nav-login" to="/login">Log in</Link>
         )}
         {!isAdmin && <SmartLink className="btn btn-amber nav-cta" href={cta}>Book a seat</SmartLink>}
-        <button type="button" className="burger" aria-expanded={open} aria-controls="menu" aria-label="Menu" onClick={() => setOpen(!open)}>
-          <span /><span />
+        <button type="button" className="burger" aria-expanded={open} aria-controls="menu" aria-label="Explore LocalHost navigation" onClick={() => setOpen(!open)}>
+          <span className="burger-mark" aria-hidden>☰</span><span className="burger-label">Explore</span>
         </button>
       </div>
 
       <div id="menu" className={`sheet ${open ? 'open' : ''}`} hidden={!open}>
+        <p className="sheet-title">Explore LocalHost</p>
+        <div className="sheet-links">
         {isAdmin ? (
           <>
             <NavLink to="/admin">Dashboard</NavLink>
@@ -100,7 +117,27 @@ export function Nav() {
             )}
           </>
         )}
+        </div>
       </div>
-    </header>
+      </header>
+      <nav className={`mobile-tabs${isAdmin ? ' admin-tabs' : ''}`} aria-label="Quick navigation">
+        {isAdmin ? (
+          <>
+            <NavLink to="/admin" end><span aria-hidden>⌂</span>Dashboard</NavLink>
+            <NavLink to="/updates"><span aria-hidden>↻</span>Updates</NavLink>
+            <NavLink to="/profile"><span aria-hidden>○</span>Profile</NavLink>
+          </>
+        ) : (
+          <>
+            <NavLink to="/" end><span aria-hidden>⌂</span>Home</NavLink>
+            <NavLink to="/book" end><span aria-hidden>▦</span>Seats</NavLink>
+            <NavLink to="/events"><span aria-hidden>◇</span>Events</NavLink>
+            <button type="button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+              <span aria-hidden>☰</span>Explore
+            </button>
+          </>
+        )}
+      </nav>
+    </>
   );
 }

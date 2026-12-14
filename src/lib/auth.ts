@@ -20,6 +20,16 @@ export interface AuthConfig {
   demoMode?: boolean;
 }
 export class ServerDown extends Error {}
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 
 function read(): string | null {
   try {
@@ -53,13 +63,17 @@ export async function api<T>(path: string, body?: unknown, method = body ? 'POST
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error("Can't reach the StemUp server. Check your connection and try again.");
+    throw new Error("Can't reach the LocalHost server. Check your connection and try again.");
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     // The dev proxy answers 500 with no body when the backend isn't running.
-    if (!data && res.status >= 500) throw new ServerDown("Can't reach the StemUp server. Start the backend (npm run dev:server) and try again.");
-    throw new Error(data?.error?.message ?? `Something went wrong (${res.status}).`);
+    if (!data && res.status >= 500) throw new ServerDown("Can't reach the LocalHost server. Start the backend (npm run dev:server) and try again.");
+    throw new ApiError(
+      data?.error?.message ?? `Something went wrong (${res.status}).`,
+      res.status,
+      data?.error?.code ?? 'REQUEST_FAILED'
+    );
   }
   return data as T;
 }
