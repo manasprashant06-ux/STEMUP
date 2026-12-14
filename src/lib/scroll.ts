@@ -7,7 +7,10 @@ import { live } from './store';
  * between the keyframes, measured from the centre of each chapter element.
  */
 export function startScroll(): () => void {
-  const lenis = live.reduced
+  // Let phones and touch-first devices use native scrolling. It respects the
+  // browser's momentum and avoids trapping a swipe inside nested page panels.
+  const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+  const lenis = live.reduced || coarsePointer
     ? null
     : new Lenis({
         lerp: 0.11,

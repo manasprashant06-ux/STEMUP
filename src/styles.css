@@ -34,6 +34,9 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
 /* ── Nav ──────────────────────────────────── */
 .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px clamp(16px, 3vw, 40px); pointer-events: none; }
 .nav > * { pointer-events: auto; }
+.nav-brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.back-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px; border: 1px solid rgba(244, 234, 217, 0.2); border-radius: 12px; background: rgba(13, 11, 9, 0.72); color: var(--bone); font: inherit; font-weight: 700; cursor: pointer; }
+.back-btn span:first-child { font-size: 21px; line-height: 1; }
 .wordmark { font-family: var(--display); font-weight: 800; font-size: 28px; letter-spacing: -0.04em; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
 .wordmark .tag { font-family: var(--mono); font-weight: 700; font-size: 11px; letter-spacing: 0; padding: 3px 8px; border: 1.5px solid var(--bone); border-radius: 999px; transform: rotate(-3deg); }
 .nav-links { display: none; gap: 4px; padding: 6px; border-radius: 14px; background: rgba(13, 11, 9, 0.55); backdrop-filter: blur(14px); border: 1px solid rgba(244, 234, 217, 0.12); }
@@ -252,8 +255,8 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
 @keyframes ticket-in { from { opacity: 0; transform: perspective(700px) rotateX(-24deg) translateY(-10px); } }
 .set-toggle { display: none; }
 @media (max-width: 899px) {
-  .login.book { padding-top: 0; align-items: end; height: 100svh; min-height: 0; overflow: hidden; }
-  .book .card { padding: 18px; max-height: 64svh; overflow: auto; }
+  .login.book { align-items: start; justify-items: center; height: auto; min-height: 100svh; overflow: visible; padding: 88px 16px calc(96px + env(safe-area-inset-bottom)); }
+  .login.book .card { width: min(620px, 100%); padding: 18px; max-height: none; overflow: visible; }
   .set-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 46px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fffaf0; font: inherit; font-weight: 700; font-size: 15px; color: var(--ink); cursor: pointer; }
   .set-toggle span:last-child { text-decoration: underline; text-underline-offset: 3px; }
   .book .fields:not(.open) { display: none; }
@@ -279,25 +282,28 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
 .nav-links a.on { background: rgba(244, 234, 217, 0.14); }
 .hide-sm { display: none; }
 @media (min-width: 1100px) { .hide-sm { display: inline-flex; align-items: center; } }
-.burger { display: inline-grid; place-content: center; gap: 6px; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(244, 234, 217, 0.2); background: rgba(13, 11, 9, 0.6); cursor: pointer; }
-.burger span { display: block; width: 20px; height: 2px; background: var(--bone); border-radius: 2px; transition: transform 200ms var(--ease); }
-.burger[aria-expanded='true'] span:first-child { transform: translateY(4px) rotate(45deg); }
-.burger[aria-expanded='true'] span:last-child { transform: translateY(-4px) rotate(-45deg); }
+.burger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(244, 234, 217, 0.2); background: rgba(13, 11, 9, 0.72); color: var(--bone); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.burger-mark { font-size: 18px; line-height: 1; }
+.burger-label { display: inline; }
+.burger[aria-expanded='true'] .burger-mark { color: var(--amber); }
 @media (min-width: 900px) { .burger, .sheet { display: none !important; } }
 .sheet { position: fixed; top: 72px; left: 12px; right: 12px; display: grid; gap: 2px; padding: 8px; border-radius: 16px; background: rgba(13, 11, 9, 0.96); border: 1px solid rgba(244, 234, 217, 0.14); backdrop-filter: blur(16px); }
 .sheet[hidden] { display: none; }
 .sheet.open { animation: sheet-in 180ms var(--ease) both; }
+.sheet-title { margin: 4px 10px 6px; color: var(--muted); font: 700 12px var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.sheet-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(-6px); } }
 .sheet a, .sheet button { display: flex; align-items: center; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 0; background: none; color: var(--bone); font: inherit; font-weight: 700; font-size: 17px; text-align: left; text-decoration: none; cursor: pointer; }
 .sheet a.active { background: rgba(255, 176, 32, 0.16); color: var(--amber); }
 .nav .who { text-decoration: none; }
 @media (max-width: 899px) { .nav-cta { display: none !important; } .who { display: none; } }
+.mobile-tabs { display: none; }
 
 /* ── Page panels ──────────────────────────── */
-.login.book .card { max-height: calc(100svh - 120px); overflow: auto; overscroll-behavior: contain; }
+.login.book .card { max-height: none; overflow: visible; overscroll-behavior: auto; }
 .login.wide .card { width: min(600px, 100%); }
 .login.wide.admin { justify-items: center; align-items: start; padding: 84px clamp(16px, 3vw, 40px) 24px; }
-.login.wide.admin .card { width: min(1240px, 100%); min-height: calc(100svh - 112px); max-height: calc(100svh - 112px); background: rgba(244, 234, 217, 0.96); backdrop-filter: blur(8px); }
+.login.wide.admin .card { width: min(1240px, 100%); min-height: calc(100svh - 112px); max-height: calc(100svh - 112px); overflow: auto; background: rgba(244, 234, 217, 0.96); backdrop-filter: blur(8px); }
 @media (min-width: 820px) { .login.admin .tiles { grid-template-columns: repeat(4, 1fr); } }
 .hotline-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; margin: 0 0 14px; border: 2px solid var(--ink); border-radius: 14px; background: #fffaf0; }
 .login.left { justify-items: start; }
@@ -364,7 +370,26 @@ main a, main button, .nav, .dock, .ticker { pointer-events: auto; }
 .nav-end .linkish { text-decoration: none; padding: 8px 10px; border-radius: 10px; font-size: 15px; transition: background-color 150ms var(--ease); }
 .nav-end .linkish.active { background: rgba(244, 234, 217, 0.12); }
 @media (hover: hover) and (pointer: fine) { .nav-end .linkish:hover { background: rgba(244, 234, 217, 0.1); } }
-@media (max-width: 899px) { .login.book .card { max-height: 62svh; } .login.tour .card { max-height: none; } }
+@media (max-width: 899px) {
+  .nav { gap: 8px; padding: 12px; }
+  .nav-brand-group { gap: 8px; }
+  .wordmark { font-size: 23px; }
+  .wordmark .tag { display: none; }
+  .back-btn { gap: 5px; padding: 0 9px; }
+  .nav-end { gap: 6px; }
+  .burger { padding-inline: 10px; }
+  .mobile-tabs { position: fixed; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px; border: 1px solid rgba(244, 234, 217, 0.18); border-radius: 16px; background: rgba(13, 11, 9, 0.94); color: var(--bone); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38); backdrop-filter: blur(16px); }
+  .mobile-tabs a, .mobile-tabs button { display: grid; place-content: center; justify-items: center; gap: 1px; min-width: 0; min-height: 48px; padding: 3px 4px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: 700 11px var(--body); text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .mobile-tabs a > span, .mobile-tabs button > span { font-size: 17px; line-height: 1.1; }
+  .mobile-tabs a.active, .mobile-tabs button[aria-expanded='true'] { background: rgba(255, 176, 32, 0.18); color: var(--amber); }
+  .mobile-tabs.admin-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .login.book { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .login.book .card { max-height: none; }
+  .login.tour .card { max-height: none; }
+  .dock { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .sheet { max-height: calc(100dvh - 90px); overflow: auto; }
+}
+@media (min-width: 900px) { .mobile-tabs { display: none; } }
 
 /* ── Single booking stages, review, pass & receipt ── */
 .login.book:not(.wide) .card { width: min(470px, 100%); }
