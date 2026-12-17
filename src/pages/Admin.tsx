@@ -6,6 +6,8 @@ import { setTaken, resetTaken } from '../scene/layouts';
 import { useStore } from '../lib/store';
 import { usePage } from '../lib/usePage';
 import { Panel } from '../ui/Panel';
+import { BookingDetailsModal, isCancellableBooking, isPendingBooking } from '../ui/BookingDetailsModal';
+import { HoldDeleteButton, SquashToggle } from '../ui/FoodMenuControls';
 import type {
   AuditLogEntry,
   BlackoutSlot,
@@ -109,8 +111,7 @@ const matchesType = (bType: string, filter: string) => {
   if (filter === 'event') return isEventType(bType);
   return bType === filter;
 };
-const isPendingBooking = (b: Pick<MockBooking, 'status' | 'approval_status'>) =>
-  b.approval_status === 'pending' || b.status === 'pending' || (b.status as string) === 'pending_approval';
+// isPendingBooking & isCancellableBooking imported from BookingDetailsModal
 
 export function Admin() {
   usePage({ page: 'admin', chapter: 2, shiftX: 0, shiftY: 0, zoom: 1.15, lit: false });
@@ -141,16 +142,19 @@ export function Admin() {
   const [day, setDay] = useState(todayIST());
   const [hour, setHour] = useState(10);
 
-  // Bookings tab filters & quote/reject forms
+  // Bookings tab filters, popup detail & quote/reject forms
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [detailBookingId, setDetailBookingId] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [quoteRoom, setQuoteRoom] = useState('');
   const [quoteDeposit, setQuoteDeposit] = useState('');
   const [quoteReason, setQuoteReason] = useState('');
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
 
   // Venue issue reply notes
   const [issueNotes, setIssueNotes] = useState<Record<string, string>>({});
@@ -180,7 +184,7 @@ export function Admin() {
         if (r.operatingHours) setHours(r.operatingHours);
       })
       .catch(() => undefined);
-    api<{ items: FoodItem[] }>('/food/menu').then((r) => setFood(r.items ?? [])).catch(() => undefined);
+    api<{ items: FoodItem[] }>('/admin/food').then((r) => setFood(r.items ?? [])).catch(() => undefined);
     api<{ orders: AdminFoodOrder[] }>('/admin/food/orders').then((r) => setFoodOrders(r.orders ?? [])).catch(() => undefined);
     api<{ issues: VenueIssue[]; spotOrders: SpotOrder[] }>('/admin/venue')
       .then((r) => {
@@ -274,11 +278,15 @@ export function Admin() {
     }
   };
 
-  const cancelBooking = async (b: MockBooking) => {
+  const cancelBooking = async (b: MockBooking, reasonText?: string) => {
     setErr('');
+    const reason = (reasonText ?? cancelReason).trim();
+    if (reason.length < 2) return setErr('Enter a short reason for cancelling (shown to user).');
     try {
-      await api(`/admin/bookings/${b.id}/cancel`, { reason: 'Cancelled by LocalHost Admin' });
-      flash(`Cancelled ${b.booking_code}.`);
+      await api(`/admin/bookings/${b.id}/cancel`, { reason });
+      setCancellingId(null);
+      setCancelReason('');
+      flash(`Cancelled ${b.booking_code} with reason.`);
       reload();
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not cancel booking.');
@@ -336,6 +344,17 @@ export function Admin() {
       reload();
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not update food item.');
+    }
+  };
+
+  const deleteDish = async (f: FoodItem) => {
+    setErr('');
+    try {
+      await api(`/admin/food/${f.id}`, {}, 'DELETE');
+      flash(`Deleted ${f.name} from menu.`);
+      reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not delete food item.');
     }
   };
 
@@ -567,7 +586,14 @@ export function Admin() {
               <h2 style={{ fontFamily: 'var(--display)', fontSize: 20, margin: '0 0 8px' }}>Weekend events pipeline</h2>
               <ul className="list">
                 {overview.upcomingEvents.map((ev) => (
-                  <li key={ev.id} className="item">
+                  <li
+                    key={ev.id}
+                    className="item pick"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => bookings.some((x) => x.id === ev.id) && setDetailBookingId(ev.id)}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && bookings.some((x) => x.id === ev.id) && setDetailBookingId(ev.id)}
+                  >
                     <div className="top">
                       <div>
                         <h3 style={{ fontSize: 17 }}>{ev.event_name}</h3>
@@ -577,10 +603,10 @@ export function Admin() {
                       </div>
                       <div className="pill-row">
                         <span className={`pill ${ev.is_published ? 'ok' : 'dim'}`}>{ev.is_published ? 'Public' : 'Private'}</span>
-                        <span className={`pill ${TONE[ev.status] ?? ''}`}>{ev.status}</span>
+                        <span className={`pill ${TONE[ev.status] ?? ''}`}>{ev.status.replace('_', ' ')}</span>
                       </div>
                     </div>
-                    <div className="acts">
+                    <div className="acts" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => toggleEventPublish(ev.id, !ev.is_published)}>
                         {ev.is_published ? 'Unpublish (Private)' : 'Publish (Public)'}
                       </button>
@@ -623,15 +649,28 @@ export function Admin() {
             {shownBookings.map((b) => {
               const isApproving = approvingId === b.id;
               const isRejecting = rejectingId === b.id;
+              const isCancelling = cancellingId === b.id;
               const canApprove = isPendingBooking(b);
-              const canCancel = ['confirmed', 'awaiting_payment', 'pending', 'pending_approval'].includes(b.status);
+              const canCancel = isCancellableBooking(b);
               const isEv = isEventType(b.booking_type);
               const seatIds = Array.isArray(b.seat_ids) && b.seat_ids.length > 0 ? b.seat_ids : (b.seats ?? []).map((s) => s.id - 1);
               return (
                 <li
                   key={b.id}
                   className="item pick"
-                  onClick={() => useStore.setState({ selected: seatIds })}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    useStore.setState({ selected: seatIds });
+                    setDetailBookingId(b.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      useStore.setState({ selected: seatIds });
+                      setDetailBookingId(b.id);
+                    }
+                  }}
                 >
                   <div className="top">
                     <div>
@@ -662,12 +701,12 @@ export function Admin() {
                   )}
 
                   <div className="acts" onClick={(e) => e.stopPropagation()}>
-                    {canApprove && !isApproving && !isRejecting && (
+                    {canApprove && !isApproving && !isRejecting && !isCancelling && (
                       <>
-                        <button type="button" className="btn btn-amber btn-sm" onClick={() => startApprove(b)}>
+                        <button type="button" className="btn btn-amber btn-sm" onClick={() => { setCancellingId(null); startApprove(b); }}>
                           Approve / Quote
                         </button>
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setApprovingId(null); setRejectingId(b.id); setRejectReason(''); }}>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setApprovingId(null); setCancellingId(null); setRejectingId(b.id); setRejectReason(''); }}>
                           Decline
                         </button>
                       </>
@@ -677,8 +716,8 @@ export function Admin() {
                         {b.event_is_published ? 'Make private' : 'Publish'}
                       </button>
                     )}
-                    {canCancel && (
-                      <button type="button" className="linkish" onClick={() => cancelBooking(b)}>
+                    {canCancel && !isCancelling && (
+                      <button type="button" className="linkish" onClick={() => { setApprovingId(null); setRejectingId(null); setCancellingId(b.id); setCancelReason(''); }}>
                         Cancel booking
                       </button>
                     )}
@@ -727,6 +766,23 @@ export function Admin() {
                         </button>
                         <button type="button" className="linkish" onClick={() => setRejectingId(null)}>
                           Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {isCancelling && (
+                    <div className="reg-box" onClick={(e) => e.stopPropagation()}>
+                      <label htmlFor={`cr-${b.id}`}>Reason for cancelling (shown to user)</label>
+                      <div className="field">
+                        <input id={`cr-${b.id}`} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} placeholder="Maintenance / customer request / slot clash…" />
+                      </div>
+                      <div className="acts" style={{ marginTop: 10 }}>
+                        <button type="button" className="btn btn-amber btn-sm" onClick={() => cancelBooking(b)}>
+                          Confirm cancellation
+                        </button>
+                        <button type="button" className="linkish" onClick={() => setCancellingId(null)}>
+                          Keep booking
                         </button>
                       </div>
                     </div>
@@ -855,18 +911,22 @@ export function Admin() {
                   </div>
                   <div className="acts">
                     <span className="fine-d" style={{ margin: 0 }}>Status:</span>
-                    {['confirmed', 'preparing', 'served', 'cancelled'].map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        className="chip"
-                        style={{ marginTop: 0, minHeight: 32, padding: '0 10px', fontSize: 13 }}
-                        aria-pressed={o.status === st}
-                        onClick={() => setKitchenOrderStatus(o.id, st)}
-                      >
-                        {st}
-                      </button>
-                    ))}
+                    {o.status === 'cancelled' ? (
+                      <span className="fine-d" style={{ margin: 0 }}>Auto-cancelled when booking cancelled</span>
+                    ) : (
+                      ['confirmed', 'preparing', 'served'].map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          className="chip"
+                          style={{ marginTop: 0, minHeight: 34, padding: '0 12px', fontSize: 13, textTransform: 'capitalize' }}
+                          aria-pressed={o.status === st}
+                          onClick={() => setKitchenOrderStatus(o.id, st)}
+                        >
+                          {st}
+                        </button>
+                      ))
+                    )}
                   </div>
                 </li>
               ))}
@@ -874,61 +934,62 @@ export function Admin() {
           )}
 
           <h2 style={{ fontFamily: 'var(--display)', fontSize: 20, margin: '4px 0 8px' }}>Menu &amp; daily stock</h2>
-          <div className="tblwrap" style={{ marginBottom: 18 }}>
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>Dish</th>
-                  <th>Price (₹)</th>
-                  <th>Left / Quota</th>
-                  <th>On menu</th>
-                </tr>
-              </thead>
-              <tbody>
-                {food.map((f) => (
-                  <tr key={f.id}>
-                    <td>
-                      {f.name}
-                      <br />
-                      <span className="fine-d">{f.category}</span>
-                    </td>
-                    <td>
-                      <div className="field" style={{ width: 92 }}>
-                        <input
-                          aria-label={`${f.name} price`}
-                          type="number"
-                          min={1}
-                          defaultValue={f.price_inr}
-                          onBlur={(e) => Number(e.target.value) !== f.price_inr && saveDish(f, { priceInr: Math.max(1, Number(e.target.value)) })}
-                          style={{ minHeight: 38, fontSize: 15 }}
-                        />
-                      </div>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <div className="field" style={{ width: 68 }}>
-                          <input
-                            aria-label={`${f.name} remaining`}
-                            type="number"
-                            min={0}
-                            defaultValue={f.daily_remaining}
-                            onBlur={(e) => Number(e.target.value) !== f.daily_remaining && saveDish(f, { dailyRemaining: Math.max(0, Number(e.target.value)) })}
-                            style={{ minHeight: 38, fontSize: 15 }}
-                          />
-                        </div>
-                        <span className="fine-d num">/ {f.daily_quota}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <button type="button" className="chip" style={{ marginTop: 0 }} aria-pressed={f.is_available} onClick={() => saveDish(f, { isAvailable: !f.is_available })}>
-                        {f.is_available ? 'On' : 'Off'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <p className="fine-d" style={{ margin: '0 0 10px' }}>
+            Switch items On/Off to hide or restore them on the customer menu while keeping them here. Hold to delete permanently.
+          </p>
+          <ul className="menu-cards" style={{ marginBottom: 18 }}>
+            {food.map((f) => (
+              <li key={f.id} className={`item menu-card${!f.is_available ? ' off' : ''}`}>
+                <div className="menu-card-head">
+                  <div>
+                    <h3 style={{ fontSize: 17 }}>{f.name}</h3>
+                    <span className="fine-d" style={{ margin: 0, textTransform: 'capitalize' }}>{f.category.replace('_', ' ')}</span>
+                  </div>
+                  <span className={`pill ${f.is_available ? 'ok' : 'dim'}`}>
+                    {f.is_available ? 'Active on menu' : 'Hidden from menu'}
+                  </span>
+                </div>
+                <div className="menu-card-fields">
+                  <div>
+                    <label htmlFor={`fp-${f.id}`}>Price (₹)</label>
+                    <div className="field">
+                      <input
+                        id={`fp-${f.id}`}
+                        aria-label={`${f.name} price`}
+                        type="number"
+                        min={1}
+                        defaultValue={f.price_inr}
+                        onBlur={(e) => Number(e.target.value) !== f.price_inr && saveDish(f, { priceInr: Math.max(1, Number(e.target.value)) })}
+                        style={{ minHeight: 38, fontSize: 15 }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor={`fr-${f.id}`}>Left / Quota ({f.daily_quota})</label>
+                    <div className="field">
+                      <input
+                        id={`fr-${f.id}`}
+                        aria-label={`${f.name} remaining`}
+                        type="number"
+                        min={0}
+                        defaultValue={f.daily_remaining}
+                        onBlur={(e) => Number(e.target.value) !== f.daily_remaining && saveDish(f, { dailyRemaining: Math.max(0, Number(e.target.value)) })}
+                        style={{ minHeight: 38, fontSize: 15 }}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="menu-card-acts">
+                  <SquashToggle
+                    checked={f.is_available}
+                    label={`Toggle ${f.name} on customer menu`}
+                    onToggle={() => saveDish(f, { isAvailable: !f.is_available })}
+                  />
+                  <HoldDeleteButton itemName={f.name} onConfirm={() => deleteDish(f)} />
+                </div>
+              </li>
+            ))}
+          </ul>
 
           <div className="bulk-row">
             <h3 style={{ fontFamily: 'var(--display)', fontSize: 18, margin: '0 0 8px' }}>Add new dish to menu</h3>
@@ -1322,6 +1383,15 @@ export function Admin() {
           )}
         </>
       )}
+
+      <BookingDetailsModal
+        booking={bookings.find((x) => x.id === detailBookingId) ?? null}
+        onClose={() => setDetailBookingId(null)}
+        onApprove={(b) => { setTab('book'); startApprove(b); }}
+        onDecline={(b) => { setTab('book'); setApprovingId(null); setRejectingId(b.id); setRejectReason(''); }}
+        onTogglePublish={(b) => toggleEventPublish(b.id, !b.event_is_published)}
+        onCancel={(b, reason) => cancelBooking(b, reason)}
+      />
     </Panel>
   );
 }

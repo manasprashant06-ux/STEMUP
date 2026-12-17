@@ -3,9 +3,10 @@ import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
 import { DbAdapter } from '../db/client.js';
 import { requireAdmin } from '../middleware/auth.js';
-import { writeAuditLog } from '../services/audit.js';
+import { createNotification, writeAuditLog } from '../services/audit.js';
 import { expireStaleHolds, getRoomAvailability, getSystemSettings } from '../services/availability.js';
 import { cancelBooking, getBookingById } from '../services/booking.js';
+import { listFoodMenu } from '../services/catering.js';
 import { approveBookingRequest, rejectBookingRequest } from '../services/institutional.js';
 import { AppError } from '../utils/errors.js';
 import { getIstDateParts, parseIstDateTime } from '../utils/time.js';
@@ -449,6 +450,15 @@ export function createAdminRouter(db: DbAdapter) {
     }
   });
 
+  router.get('/food', async (_req, res, next) => {
+    try {
+      const items = await listFoodMenu(db, true);
+      res.json({ items });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.patch('/food/:id', async (req, res, next) => {
     try {
       const body = z
@@ -482,6 +492,40 @@ export function createAdminRouter(db: DbAdapter) {
     }
   });
 
+  router.delete('/food/:id', async (req, res, next) => {
+    try {
+      const itemRes = await db.query<{ id: string; name: string }>(
+        `SELECT id, name FROM food_items WHERE id = $1`,
+        [req.params.id]
+      );
+      if (itemRes.rowCount === 0) {
+        throw new AppError(404, 'FOOD_ITEM_NOT_FOUND', 'Food item not found');
+      }
+      const refRes = await db.query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt FROM food_order_items WHERE food_item_id = $1`,
+        [req.params.id]
+      );
+      if ((refRes.rows[0]?.cnt ?? 0) > 0) {
+        await db.query(
+          `UPDATE food_items SET is_deleted = TRUE, is_available = FALSE WHERE id = $1`,
+          [req.params.id]
+        );
+      } else {
+        await db.query(`DELETE FROM food_items WHERE id = $1`, [req.params.id]);
+      }
+      await writeAuditLog(db, {
+        actorUserId: req.user!.id,
+        entityType: 'food_item',
+        entityId: req.params.id,
+        action: 'food_deleted',
+        previousState: { name: itemRes.rows[0].name },
+      });
+      res.json({ ok: true, id: req.params.id });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.get('/food/orders', async (_req, res, next) => {
     try {
       const rows = await db.query(
@@ -509,8 +553,32 @@ export function createAdminRouter(db: DbAdapter) {
         .object({ status: z.enum(['pending', 'confirmed', 'preparing', 'served', 'cancelled']) })
         .parse(req.body);
       await db.query(`UPDATE food_orders SET status = $1 WHERE id = $2`, [status, req.params.id]);
-      const row = await db.query(`SELECT * FROM food_orders WHERE id = $1`, [req.params.id]);
-      res.json(row.rows[0]);
+      const row = await db.query<{
+        id: string;
+        booking_id: string;
+        user_id: string;
+        booking_code: string;
+        status: string;
+      }>(
+        `SELECT fo.*, b.booking_code
+         FROM food_orders fo
+         JOIN bookings b ON b.id = fo.booking_id
+         WHERE fo.id = $1`,
+        [req.params.id]
+      );
+      const ord = row.rows[0];
+      if (ord && ['preparing', 'served'].includes(status)) {
+        await createNotification(db, {
+          userId: ord.user_id,
+          bookingId: ord.booking_id,
+          title: `Kitchen Update: ${ord.booking_code}`,
+          message:
+            status === 'preparing'
+              ? 'Our kitchen has started preparing your pre-scheduled meal.'
+              : 'Your pre-scheduled meal order has been marked served.',
+        });
+      }
+      res.json(ord);
     } catch (err) {
       next(err);
     }

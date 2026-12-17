@@ -24,10 +24,19 @@ export function startScroll(): () => void {
 
   const measure = () => {
     const vh = window.innerHeight;
+    const compact = window.matchMedia('(max-width: 1024px)').matches;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
     keys = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter]'))
       .map((el) => {
+        const n = Number(el.dataset.chapter);
         const r = el.getBoundingClientRect();
-        return { n: Number(el.dataset.chapter), y: r.top + window.scrollY + r.height / 2 - vh / 2 };
+        const top = r.top + window.scrollY;
+        if (compact) {
+          if (n === 0) return { n, y: 0 };
+          if (n === 4) return { n, y: Math.min(maxScroll, Math.max(0, top + r.height / 2 - vh / 2)) };
+          return { n, y: Math.min(maxScroll, Math.max(0, top)) };
+        }
+        return { n, y: top + r.height / 2 - vh / 2 };
       })
       .sort((a, b) => a.y - b.y);
   };

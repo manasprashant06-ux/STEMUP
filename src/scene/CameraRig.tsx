@@ -6,7 +6,7 @@ import { live } from '../lib/store';
 const damp = THREE.MathUtils.damp;
 const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
 
-// One keyframe per chapter: hero, plug in, whole room, weekends, finale.
+// One keyframe per chapter: hero, plug in, teach/classes, weekends, finale.
 const POS = [
   [12.8, 13.6, 16.8],
   [0.0, 1.75, 2.0],
@@ -22,10 +22,26 @@ const TGT = [
   [0.0, 0.4, 0.0],
 ].map((p) => new THREE.Vector3(...p));
 
+// Portrait mobile framing: keeps each chapter's 3D focus (focus desk cable, Smart Board + tutor, stage) centered in the lower half.
+const POS_PORTRAIT = [
+  [10.8, 12.6, 15.2],
+  [-0.55, 2.75, 2.35],
+  [-2.35, 6.2, 3.85],
+  [0.0, 7.6, 11.2],
+  [0.0, 9.6, 13.8],
+].map((p) => new THREE.Vector3(...p));
+const TGT_PORTRAIT = [
+  [0.0, 0.2, 0.1],
+  [-1.05, 0.58, -1.35],
+  [1.55, 0.85, -4.3],
+  [0.0, 0.55, -2.5],
+  [0.0, 0.3, 0.0],
+].map((p) => new THREE.Vector3(...p));
+
 // Horizontal scene offset per chapter (fraction of width), desktop only: text sits opposite.
 const OFF_X = [-0.2, -0.13, -0.08, 0.13, 0];
-// Vertical offset per chapter (fraction of height), portrait only: text sits on top.
-const OFF_Y = [-0.2, -0.24, -0.12, -0.22, -0.05];
+// Vertical offset per chapter (fraction of height), portrait only: text card sits on top, scene below.
+const OFF_Y = [-0.18, -0.21, -0.23, -0.22, -0.02];
 
 function sample(arr: number[], c: number) {
   const i = Math.min(Math.floor(c), arr.length - 2);
@@ -40,17 +56,23 @@ export function CameraRig() {
   const { camera, size } = useThree();
   const posCurve = useMemo(() => new THREE.CatmullRomCurve3(POS, false, 'catmullrom', 0.5), []);
   const tgtCurve = useMemo(() => new THREE.CatmullRomCurve3(TGT, false, 'catmullrom', 0.5), []);
+  const posPortraitCurve = useMemo(() => new THREE.CatmullRomCurve3(POS_PORTRAIT, false, 'catmullrom', 0.5), []);
+  const tgtPortraitCurve = useMemo(() => new THREE.CatmullRomCurve3(TGT_PORTRAIT, false, 'catmullrom', 0.5), []);
   const state = useRef({ zoom: 1, c: 0, px: 0, py: 0, offX: 0, offY: 0, orbit: 0, book: 0 });
   const p = useMemo(() => new THREE.Vector3(), []);
   const t = useMemo(() => new THREE.Vector3(), []);
+  const pPort = useMemo(() => new THREE.Vector3(), []);
+  const tPort = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((s, delta) => {
     const dt = Math.min(delta, 0.05);
     const st = state.current;
     const reduced = live.reduced;
+    const aspect = size.width / size.height;
+    const portrait = aspect < 1.1;
     const isRoomView = live.page === 'book' || live.page === 'room' || live.page === 'bookings' || live.page === 'events';
-    st.c = damp(st.c, live.chapter, reduced ? 30 : 3.4, dt);
+    st.c = damp(st.c, live.chapter, reduced ? 30 : portrait ? 6.5 : 3.4, dt);
     st.book = damp(st.book, isRoomView ? 1 : 0, reduced ? 30 : 4.5, dt);
     st.px = damp(st.px, reduced ? 0 : live.pointer.x, 3, dt);
     st.py = damp(st.py, reduced ? 0 : live.pointer.y, 3, dt);
@@ -58,15 +80,28 @@ export function CameraRig() {
     const u = THREE.MathUtils.clamp(st.c / 4, 0, 1);
     posCurve.getPoint(u, p);
     tgtCurve.getPoint(u, t);
+    if (portrait) {
+      const portraitMix = THREE.MathUtils.smoothstep(1.1 - aspect, 0, 0.45);
+      posPortraitCurve.getPoint(u, pPort);
+      tgtPortraitCurve.getPoint(u, tPort);
+      p.lerp(pPort, portraitMix);
+      t.lerp(tPort, portraitMix);
+    }
     if (st.book > 0.001) {
       p.lerp(BOOK_POS, st.book);
       t.lerp(BOOK_TGT, st.book);
     }
 
-    const aspect = size.width / size.height;
-    const portrait = aspect < 1.1;
+    // Widen portrait FOV gently on Home so horizontal framing doesn't clip edges, while keeping /book & /room at 32°.
+    const persp = camera as THREE.PerspectiveCamera;
+    const targetFov = 32 + (1 - st.book) * (portrait ? THREE.MathUtils.clamp((1.05 - aspect) * 28, 0, 17) : 0);
+    if (Math.abs(persp.fov - targetFov) > 0.05) {
+      persp.fov = targetFov;
+      persp.updateProjectionMatrix();
+    }
+
     // Pull back on narrow screens so the whole room still fits.
-    const baseFit = portrait ? 1 + (1.1 / Math.max(aspect, 0.4) - 1) * 0.4 : 1;
+    const baseFit = portrait ? 1 + (1.05 / Math.max(aspect, 0.42) - 1) * 0.22 : 1;
     const focusedFit = Math.max(1, 0.82 / Math.max(aspect, 0.38));
     const bookFit = live.mobileRoomFocus ? focusedFit : portrait ? 1 + (1.1 / Math.max(aspect, 0.4) - 1) * 0.65 : 1;
     const fit = THREE.MathUtils.lerp(baseFit, bookFit, st.book);
@@ -82,7 +117,7 @@ export function CameraRig() {
       st.orbit = Math.atan2(Math.sin(st.orbit), Math.cos(st.orbit));
       st.orbit = damp(st.orbit, 0, 2.5, dt);
     }
-    const heroSway = reduced ? 0 : Math.sin(time * 0.3) * 0.07 * (1 - smooth(0, 0.8, st.c)) * (1 - st.book);
+    const heroSway = reduced ? 0 : Math.sin(time * 0.3) * (portrait ? 0.04 : 0.07) * (1 - smooth(0, 0.8, st.c)) * (1 - st.book);
     const angle = heroSway + st.orbit + st.px * -0.05 * (1 - smooth(0.5, 1.2, st.c)) * (1 - st.book);
     const dx = p.x - t.x;
     const dz = p.z - t.z;

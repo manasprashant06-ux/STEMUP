@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { DbAdapter, DbClient } from '../db/client.js';
 import { AppError } from '../utils/errors.js';
 import { enumerateRecurringDates, parseIstDateTime } from '../utils/time.js';
-import { createNotification, writeAuditLog } from './audit.js';
+import { createNotification, notifyAdmins, writeAuditLog } from './audit.js';
 import {
   assertSeatsAvailableInTx,
   expireStaleHolds,
@@ -337,6 +337,12 @@ export async function createInstitutionalRequest(
       bookingId: String(createdBookings[0]?.id ?? ''),
       title: `Institutional Request Submitted (${createdBookings.length} session${createdBookings.length > 1 ? 's' : ''})`,
       message: `Your request for "${params.title}" is pending admin review and custom quotation.`,
+    });
+
+    await notifyAdmins(tx, {
+      bookingId: String(createdBookings[0]?.id ?? ''),
+      title: `New Classroom / Room Request`,
+      message: `${params.organizationName}: "${params.title}" (${createdBookings.length} session${createdBookings.length > 1 ? 's' : ''}) awaiting review.`,
     });
 
     return {

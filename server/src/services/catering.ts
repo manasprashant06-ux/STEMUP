@@ -6,7 +6,8 @@ import { createNotification, writeAuditLog } from './audit.js';
 export async function listFoodMenu(db: DbClient, includeUnavailable = false) {
   const res = await db.query<Record<string, unknown>>(
     `SELECT * FROM food_items
-     ${includeUnavailable ? '' : 'WHERE is_available = TRUE'}
+     WHERE COALESCE(is_deleted, FALSE) = FALSE
+     ${includeUnavailable ? '' : 'AND is_available = TRUE'}
      ORDER BY category ASC, name ASC`
   );
   return res.rows;

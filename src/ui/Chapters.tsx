@@ -40,7 +40,8 @@ export function Chapters() {
             <span className="line"><span>Tap one.</span></span>
           </h1>
           <p className="lede intro-rise">
-            A quiet, air-conditioned room in Jayanagar with power and Ethernet at every desk. Pick a seat, pick a time, pay by UPI.
+            A calm Jayanagar room built for <mark className="hl">teaching &amp; classes</mark>, <mark className="hl">weekend events</mark>, and single bookings for a{' '}
+            <mark className="hl">peaceful workstation / study table</mark> experience — with power and Ethernet at every desk.
           </p>
           <ul className="facts intro-rise" style={{ ['--d' as string]: '120ms' }}>
             <li>15-minute payment hold</li>
@@ -49,7 +50,7 @@ export function Chapters() {
           </ul>
           <div className="cta-row hero-mob-cta intro-rise" style={{ ['--d' as string]: '160ms' }}>
             <SmartLink className="btn btn-amber" href={bookingHref('seat', { date: day.value, dur: durKey })}>
-              Book a seat
+              Book a desk
             </SmartLink>
             <SmartLink className="btn btn-ghost" href={bookingHref('room')}>
               Classes &amp; room
@@ -71,10 +72,10 @@ export function Chapters() {
       {/* 1. Plug in */}
       <section id="plug" className="chapter tall" data-chapter="1">
         <div className="copy left pin scrim-left reveal">
-          <span className="sticker coral">no café tax</span>
+          <span className="sticker coral">peaceful workstation · no café tax</span>
           <h2 className="h-xl">Plug in. Zone out.</h2>
           <p className="lede">
-            AC and USB outlets and wired Ethernet at all 48 desks, plus a second fiber line that takes over if the first one drops. Nobody asks you to
+            <mark className="hl">Quiet solo study tables</mark> with AC and USB outlets and wired Ethernet at all 48 desks, backed by a second fiber line. Nobody asks you to
             order something to keep your seat.
           </p>
           <ul className="chips">
@@ -88,10 +89,10 @@ export function Chapters() {
       {/* 2. Classes, tutors & whole room */}
       <section id="room" className="chapter tall" data-chapter="2">
         <div className="copy left pin scrim-left reveal">
-          <span className="sticker amber">tutors, coaching classes &amp; teams</span>
+          <span className="sticker amber">teaching, tutors &amp; coaching batches</span>
           <h2 className="h-xl">Teach here.</h2>
           <p className="lede">
-            Reserve a 2–47 seat batch from {inr(BULK_SEAT_HOURLY)}/seat/hr, or take all 48 seats from {inr(ROOM_HOURLY)}/hr. Add our Interactive Smart Board for{' '}
+            <mark className="hl">Teaching &amp; coaching batches</mark> from {inr(BULK_SEAT_HOURLY)}/seat/hr, or take all 48 seats from {inr(ROOM_HOURLY)}/hr. Add our Interactive Smart Board for{' '}
             {inr(SMART_BOARD_HOURLY)}/hr (optional), repeat weekly, and bundle lunch or hi-tea.
           </p>
           <ul className="chips">
@@ -110,10 +111,10 @@ export function Chapters() {
       {/* 3. Weekends */}
       <section id="weekend" className="chapter tall" data-chapter="3">
         <div className="copy right pin scrim-right reveal">
-          <span className="sticker mint">sat + sun</span>
+          <span className="sticker mint">weekend events · sat + sun</span>
           <h2 className="h-xl">Weekends, host your own.</h2>
           <p className="lede">
-            Talks, meetups and hackathons fit 48 people. List your event publicly and sell passes, or keep it private.
+            <mark className="hl">Host talks, meetups &amp; workshops</mark> on Saturday or Sunday for up to 48 people. List your event publicly and sell passes, or keep it private.
           </p>
           <ul className="chips">
             <li>Half day {inr(EVENT_HALF)}</li>

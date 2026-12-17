@@ -54,6 +54,14 @@ function durationLabel(b: MockBooking): string {
   return `${hrs} ${hrs === 1 ? 'hour' : 'hours'}`;
 }
 
+const KITCHEN_STATUS: Record<string, [string, string]> = {
+  confirmed: ['Confirmed', 'dim'],
+  preparing: ['Preparing', 'wait'],
+  served: ['Served', 'ok'],
+  cancelled: ['Cancelled', 'bad'],
+  pending: ['Pending', 'dim'],
+};
+
 function mealSummary(b: MockBooking): string {
   const orders = b.foodOrders ?? [];
   if (orders.length === 0) return '';
@@ -87,6 +95,18 @@ export function Bookings() {
   useEffect(() => {
     void load();
   }, []);
+
+  // Poll every 15s while open if any upcoming booking has an active kitchen prep order
+  useEffect(() => {
+    const hasActivePrep = (all ?? []).some((b) =>
+      (b.foodOrders ?? []).some((fo) => fo.status === 'confirmed' || fo.status === 'preparing'),
+    );
+    if (!hasActivePrep) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, 15000);
+    return () => clearInterval(t);
+  }, [all]);
 
   useEffect(() => {
     if (!pass && !receipt && !paying) return;
@@ -156,7 +176,12 @@ export function Bookings() {
 
   return (
     <Panel cls="wide">
-      <h1 id="pg-h">Your bookings.</h1>
+      <div className="top-line">
+        <h1 id="pg-h">Your bookings.</h1>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void load()}>
+          Refresh
+        </button>
+      </div>
       <p className="sub">Tap one to see its desks light up in the room.</p>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'up'} onClick={() => setTab('up')}>
@@ -194,7 +219,7 @@ export function Bookings() {
           const cancellable = isUp(b);
           const hours = (new Date(b.start_at).getTime() - now) / 3600000;
           const seatsStr = bookingSeatCodes(b as unknown as Booking);
-          const meals = mealSummary(b);
+          const foodOrders = b.foodOrders ?? [];
           const svcs = serviceSummary(b);
           const hasReceipt = ['paid', 'deposit_paid', 'refunded'].includes(b.payment_status);
           const needsPay = cancellable && (b.status === 'awaiting_payment' || (b.approval_status === 'approved' && ['unpaid', 'deposit_paid'].includes(b.payment_status)));
@@ -233,14 +258,29 @@ export function Bookings() {
                 <span className="num">{inr(b.total_price_inr)}</span>
                 {b.refund_amount_inr > 0 && <span>Refunded {inr(b.refund_amount_inr)}</span>}
               </div>
-              {meals && (
-                <p className="fine-d" style={{ margin: 0 }}>
-                  Meals: {meals}
-                </p>
+              {foodOrders.length > 0 && (
+                <div className="kitchen-lines">
+                  {foodOrders.map((fo) => {
+                    const [kLabel, kTone] = KITCHEN_STATUS[fo.status] ?? [fo.status, 'dim'];
+                    return (
+                      <div key={fo.id} className="kitchen-line">
+                        <span className="fine-d" style={{ margin: 0 }}>
+                          Meals: {fo.items.map((it) => `${it.name} × ${it.quantity} (${itemServingTime(fo, it)})`).join(', ')}
+                        </span>
+                        <span className={`pill ${kTone}`}>{kLabel}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
               {svcs && (
                 <p className="fine-d" style={{ margin: 0 }}>
                   Add-ons: {svcs}
+                </p>
+              )}
+              {b.status === 'cancelled' && b.cancellation_reason && (
+                <p className="note bad" style={{ margin: 0 }}>
+                  Reason: {b.cancellation_reason}
                 </p>
               )}
 

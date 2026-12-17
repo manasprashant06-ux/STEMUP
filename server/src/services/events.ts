@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { DbAdapter, DbClient } from '../db/client.js';
 import { AppError } from '../utils/errors.js';
 import { getIstDateParts } from '../utils/time.js';
-import { createNotification, writeAuditLog } from './audit.js';
+import { createNotification, notifyAdmins, writeAuditLog } from './audit.js';
 import {
   assertSeatsAvailableInTx,
   expireStaleHolds,
@@ -138,6 +138,12 @@ export async function createWeekendEventRequest(
       bookingId,
       title: `Event Request Received: ${params.eventName}`,
       message: `Your weekend event request (${bookingCode}) is under admin review.`,
+    });
+
+    await notifyAdmins(tx, {
+      bookingId,
+      title: `New Event Request: ${params.eventName}`,
+      message: `${params.organizerName} requested weekend event "${params.eventName}" (${bookingCode}).`,
     });
 
     return getBookingById(tx, bookingId);

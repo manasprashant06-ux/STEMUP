@@ -4,6 +4,7 @@ import { useAuth, type AuthUser } from '../lib/auth';
 import { live, useStore } from '../lib/store';
 import { BOOKING_URL } from '../lib/data';
 import { FOCUS_SEAT } from '../scene/layouts';
+import { LoadingButton } from '../ui/LoadingButton';
 
 interface GoogleId {
   initialize: (o: { client_id: string; callback: (r: { credential: string }) => void }) => void;
@@ -142,7 +143,9 @@ export function Login() {
     <main className="login">
       <section className="card" aria-labelledby="l-h">
         <h1 id="l-h">Take your seat.</h1>
-        <p className="sub">Log in with Google. New here? Same button, we'll set you up.</p>
+        <p className="sub">
+          Log in with Google to book a <mark className="hl-light">peaceful study desk</mark>, <mark className="hl-light">class</mark>, or <mark className="hl-light">weekend event</mark>.
+        </p>
 
         {serverDown && (
           <p className="err solid" role="alert">
@@ -153,9 +156,9 @@ export function Login() {
         {clientId && <div ref={btn} className="gbtn" aria-label="Continue with Google" />}
 
         {!clientId && config?.demoGoogleEnabled && (
-          <button type="button" className="btn btn-amber btn-lg wide" disabled={busy} onClick={() => run(googleDemo)}>
-            {busy ? 'Logging in…' : 'Continue with Google (test)'}
-          </button>
+          <LoadingButton loading={busy} loadingLabel="Logging in…" onClick={() => run(googleDemo)}>
+            Continue with Google (test)
+          </LoadingButton>
         )}
 
         {config && !clientId && !config.demoGoogleEnabled && (
@@ -214,7 +217,9 @@ export function Login() {
               <button type="button" className="linkish suf" onClick={() => setShowPw(!showPw)} aria-pressed={showPw}>{showPw ? 'Hide' : 'Show'}</button>
             </div>
             <p className="err" role="alert">{err}</p>
-            <button className="btn btn-amber btn-lg wide" disabled={busy}>{busy ? (signup ? 'Creating account…' : 'Logging in…') : (signup ? 'Create account' : 'Log in')}</button>
+            <LoadingButton type="submit" loading={busy} loadingLabel={signup ? 'Creating account…' : 'Logging in…'}>
+              {signup ? 'Create account' : 'Log in'}
+            </LoadingButton>
           </form>
         )}
 

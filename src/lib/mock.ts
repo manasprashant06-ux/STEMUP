@@ -697,6 +697,9 @@ export async function mockApi(path: string, body: any, method: string): Promise<
     const hours = (new Date(bk.start_at).getTime() - Date.now()) / 3600000;
     const refund = bk.payment_status === 'paid' && hours >= 4 ? bk.total_price_inr : 0;
     Object.assign(bk, { status: 'cancelled', cancellation_reason: body?.reason ?? 'Cancelled', refund_amount_inr: refund, payment_status: refund ? 'refunded' : bk.payment_status, hold_expires_at: null });
+    (bk.foodOrders ?? []).forEach((fo) => {
+      fo.status = 'cancelled';
+    });
     state.notifications.unshift({
       id: 'n_' + rid(),
       audience: 'admin',
@@ -1284,6 +1287,9 @@ export async function mockApi(path: string, body: any, method: string): Promise<
       payment_status: refund ? 'refunded' : bk.payment_status,
       hold_expires_at: null,
     });
+    (bk.foodOrders ?? []).forEach((fo) => {
+      fo.status = 'cancelled';
+    });
     addAudit(adm.fullName, 'booking', bk.booking_code, 'booking_cancelled', reason);
     save();
     return bk;
@@ -1331,7 +1337,11 @@ export async function mockApi(path: string, body: any, method: string): Promise<
     return { ok: true };
   }
   if (is('GET', '/room')) return { pricingRules: state.pricing };
-  if (is('GET', '/food/menu')) return { items: state.food };
+  if (is('GET', '/food/menu')) return { items: state.food.filter((x) => x.is_available) };
+  if (is('GET', '/admin/food')) {
+    requireAdm();
+    return { items: state.food };
+  }
   if (is('GET', '/admin/settings')) {
     requireAdm();
     return { settings: state.settings, operatingHours: state.operatingHours };
@@ -1390,6 +1400,16 @@ export async function mockApi(path: string, body: any, method: string): Promise<
     save();
     return r;
   }
+  if ((m = route.match(/^\/admin\/food\/([^/]+)$/)) && method === 'DELETE') {
+    const adm = requireAdm();
+    const idx = state.food.findIndex((x) => x.id === m![1]);
+    if (idx !== -1) {
+      const [removed] = state.food.splice(idx, 1);
+      addAudit(adm.fullName, 'food_item', m![1], 'food_deleted', removed.name);
+      save();
+    }
+    return { ok: true, id: m![1] };
+  }
   if (is('POST', '/admin/food')) {
     const adm = requireAdm();
     const name = String(body?.name ?? '').trim();
@@ -1424,6 +1444,16 @@ export async function mockApi(path: string, body: any, method: string): Promise<
     }
     save();
     return r;
+  }
+  if ((m = route.match(/^\/admin\/food\/([^/]+)$/)) && method === 'DELETE') {
+    const adm = requireAdm();
+    const idx = state.food.findIndex((x) => x.id === m![1]);
+    if (idx !== -1) {
+      const [removed] = state.food.splice(idx, 1);
+      addAudit(adm.fullName, 'food_item', m![1], 'food_deleted', removed.name);
+      save();
+    }
+    return { ok: true, id: m![1] };
   }
   if (is('GET', '/admin/food/orders')) {
     requireAdm();

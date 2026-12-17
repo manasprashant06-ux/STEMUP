@@ -6,6 +6,7 @@ import { ampm, fmtDay, hhmm, todayIST } from '../lib/format';
 import { usePage } from '../lib/usePage';
 import { live, useStore } from '../lib/store';
 import { Panel } from '../ui/Panel';
+import { LoadingButton } from '../ui/LoadingButton';
 import type { Booking } from '../lib/pay';
 
 type Stage = 'setup' | 'addons' | 'review' | 'sent';
@@ -577,7 +578,7 @@ export function RoomRent() {
       {stage === 'setup' && (
         <>
           <h1 id="pg-h">Book classroom or batch.</h1>
-          <p className="sub">For tutors, coaching batches, workshops, and teams. Take all 48 seats or 2–47 batch seats, with an optional Smart Board.</p>
+          <p className="sub">For <mark className="hl-light">teaching, coaching batches, and workshops</mark>. Take all 48 seats or 2–47 batch seats, with an optional Smart Board.</p>
 
           <label>Booking scope</label>
           <div className="seg" role="radiogroup" aria-label="Booking scope">
@@ -1149,9 +1150,9 @@ export function RoomRent() {
           <p className="err" role="alert">
             {err}
           </p>
-          <button type="button" className="btn btn-amber btn-lg wide" disabled={busy} onClick={submitRequest}>
-            {busy ? 'Sending request…' : `Submit request · ${inr(grandTotal)}`}
-          </button>
+          <LoadingButton loading={busy} loadingLabel="Sending request…" onClick={submitRequest}>
+            {`Submit request · ${inr(grandTotal)}`}
+          </LoadingButton>
           <div className="row split">
             <button type="button" className="linkish" disabled={busy} onClick={() => setStage('addons')}>
               ← Back to add-ons

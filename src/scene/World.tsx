@@ -1,5 +1,5 @@
-import { Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer, Sparkles } from '@react-three/drei';
 import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
@@ -11,6 +11,49 @@ import { Fx } from './Fx';
 
 const isCompactGpu =
   typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px), (pointer: coarse)').matches;
+
+function RoomLights() {
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const dirRef = useRef<THREE.DirectionalLight>(null);
+  const fillRef = useRef<THREE.PointLight>(null);
+  const boostRef = useRef(0);
+
+  useFrame(({ gl }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const bookingActive = ['book', 'room', 'events', 'bookings'].includes(live.page) ? 1 : 0;
+    boostRef.current = THREE.MathUtils.damp(boostRef.current, bookingActive, live.reduced ? 30 : 4.5, dt);
+    const k = boostRef.current;
+    if (hemiRef.current) hemiRef.current.intensity = 0.58 + k * (isCompactGpu ? 1.05 : 0.78);
+    if (dirRef.current) dirRef.current.intensity = 2.6 + k * (isCompactGpu ? 1.2 : 0.95);
+    if (fillRef.current) fillRef.current.intensity = k * (isCompactGpu ? 58 : 42);
+    if (isCompactGpu) gl.toneMappingExposure = 1.06 + k * 0.16;
+  });
+
+  return (
+    <>
+      <hemisphereLight ref={hemiRef} args={['#ffe8c8', '#2a1e13', 0.55]} />
+      <directionalLight
+        ref={dirRef}
+        position={[6, 13, 7]}
+        intensity={2.6}
+        color="#ffd7a0"
+        castShadow
+        shadow-mapSize={isCompactGpu ? [1024, 1024] : [2048, 2048]}
+        shadow-camera-left={-9}
+        shadow-camera-right={9}
+        shadow-camera-top={9}
+        shadow-camera-bottom={-9}
+        shadow-camera-near={1}
+        shadow-camera-far={40}
+        shadow-bias={isCompactGpu ? -0.0012 : -0.0004}
+        shadow-normalBias={isCompactGpu ? 0.05 : 0.03}
+      />
+      <pointLight ref={fillRef} position={[0, 8.5, 0.5]} intensity={0} color="#ffe4bf" distance={28} />
+      <pointLight position={[-7, 4, -5]} intensity={40} color="#4fd1c0" distance={22} />
+      <pointLight position={[7, 3, -6]} intensity={55} color="#ff7a3c" distance={22} />
+    </>
+  );
+}
 
 export default function World() {
   return (
@@ -33,24 +76,7 @@ export default function World() {
       <color attach="background" args={['#0d0b09']} />
       <fog attach="fog" args={['#0d0b09', 22, 48]} />
 
-      <hemisphereLight args={['#ffe3bd', '#1a120a', 0.55]} />
-      <directionalLight
-        position={[6, 13, 7]}
-        intensity={2.6}
-        color="#ffd7a0"
-        castShadow
-        shadow-mapSize={isCompactGpu ? [1024, 1024] : [2048, 2048]}
-        shadow-camera-left={-9}
-        shadow-camera-right={9}
-        shadow-camera-top={9}
-        shadow-camera-bottom={-9}
-        shadow-camera-near={1}
-        shadow-camera-far={40}
-        shadow-bias={isCompactGpu ? -0.0012 : -0.0004}
-        shadow-normalBias={isCompactGpu ? 0.05 : 0.03}
-      />
-      <pointLight position={[-7, 4, -5]} intensity={40} color="#4fd1c0" distance={22} />
-      <pointLight position={[7, 3, -6]} intensity={55} color="#ff7a3c" distance={22} />
+      <RoomLights />
 
       <Suspense fallback={null}>
         <Environment resolution={128} frames={1}>

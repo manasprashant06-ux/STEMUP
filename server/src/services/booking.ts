@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { DbAdapter, DbClient } from '../db/client.js';
 import { AppError } from '../utils/errors.js';
-import { createNotification, writeAuditLog } from './audit.js';
+import { createNotification, notifyAdmins, writeAuditLog } from './audit.js';
 import {
   assertSeatsAvailableInTx,
   calculateIndividualSeatPrice,
@@ -120,6 +120,12 @@ export async function createIndividualBooking(
       entityId: bookingId,
       action: 'individual_booking_created',
       newState: { bookingCode, seatIds: lockedSeatIds, roomSubtotalInr, foodSubtotalInr },
+    });
+
+    await notifyAdmins(tx, {
+      bookingId,
+      title: `New Desk Booking: ${bookingCode}`,
+      message: `${lockedSeatIds.length} desk(s) reserved${foodSubtotalInr > 0 ? ` + ₹${foodSubtotalInr} meal pre-order` : ''}.`,
     });
 
     return getBookingById(tx, bookingId);
@@ -336,15 +342,24 @@ export async function cancelBooking(
       notes: params.reason,
     });
 
+    const reasonNote = params.isAdmin && params.reason ? ` Reason: ${params.reason}` : '';
     await createNotification(tx, {
       userId: booking.user_id,
       bookingId: booking.id,
       title: `Booking Cancelled: ${booking.booking_code}`,
       message:
         refundAmount > 0
-          ? `Your booking has been cancelled and seats released. Refund of ₹${refundAmount} initiated.`
-          : `Your booking has been cancelled and seats released.`,
+          ? `Your booking has been cancelled and seats released. Refund of ₹${refundAmount} initiated.${reasonNote}`
+          : `Your booking has been cancelled and seats released.${reasonNote}`,
     });
+
+    if (!params.isAdmin) {
+      await notifyAdmins(tx, {
+        bookingId: booking.id,
+        title: `Booking Cancelled: ${booking.booking_code}`,
+        message: `Customer cancelled their booking.${params.reason ? ` Reason: ${params.reason}` : ''}`,
+      });
+    }
 
     return getBookingById(tx, booking.id);
   });

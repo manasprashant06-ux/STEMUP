@@ -294,13 +294,15 @@ export function Room() {
       if (failK > 0) col.lerp(RED, failK);
       r.top.setColorAt(i, col);
 
-      const g = Math.max(S.sel[i] * breathe, S.hov[i] * 0.55, taken ? 0 : S.lit[i] * 0.85, i === FOCUS_SEAT && !onBook ? focus * 0.9 : 0, taken ? 0 : wave * 0.9, run);
+      const bookGlow = onBook && !taken ? 0.2 : 0;
+      const g = Math.max(S.sel[i] * breathe, S.hov[i] * 0.55, taken ? 0 : S.lit[i] * 0.85, bookGlow, i === FOCUS_SEAT && !onBook ? focus * 0.9 : 0, taken ? 0 : wave * 0.9, run);
       if (mine && fx.phase === 'paid') r.strip.setColorAt(i, col.setRGB(0.5 * g, 3.0 * g, 2.4 * g));
       else if (failK > 0) r.strip.setColorAt(i, col.setRGB(3.6 * g, 0.35 * g, 0.25 * g));
       else r.strip.setColorAt(i, col.setRGB(3.4 * g, 2.0 * g, 0.4 * g));
 
       const litScreen = taken ? 0 : S.lit[i] * (0.8 - 0.62 * finaleDim);
-      const sg = Math.max(S.sel[i] * breathe, litScreen, i === FOCUS_SEAT && !onBook ? focus : 0, taken ? 0 : wave * 0.8, run, 0.05);
+      const bookScreen = onBook && !taken ? 0.24 : 0.05;
+      const sg = Math.max(S.sel[i] * breathe, litScreen, i === FOCUS_SEAT && !onBook ? focus : 0, taken ? 0 : wave * 0.8, run, taken ? 0.03 : bookScreen);
       r.lapScreen.setColorAt(i, col.setRGB(2.6 * sg, 2.1 * sg, 1.3 * sg));
 
       col.copy(taken ? CHAIR_TAKEN : CHAIR);

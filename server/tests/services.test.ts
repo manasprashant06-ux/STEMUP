@@ -5,7 +5,7 @@ import { env } from '../src/config/env.js';
 import { createDbAdapter, DbAdapter, runMigrations } from '../src/db/client.js';
 import { DEMO_USERS, seedDatabase } from '../src/db/seed.js';
 import { signAuthToken } from '../src/middleware/auth.js';
-import { getUpcomingIstDate } from '../src/utils/time.js';
+import { getUpcomingIstDate, parseIstDateTime } from '../src/utils/time.js';
 
 describe('Services (Shamiana Store + Food) & Room Add-Ons', () => {
   let db: DbAdapter;
@@ -245,5 +245,82 @@ describe('Services (Shamiana Store + Food) & Room Add-Ons', () => {
     expect(after.rows[6].seat_code).toBe('B1');
     expect(after.rows[47].seat_code).toBe('H6');
     expect(Math.max(...after.rows.map((s) => s.col_number))).toBe(6);
+  });
+
+  it('ADM-FOOD-01: admin Off toggle hides dish from customer menu while keeping it in /admin/food, and DELETE removes it completely', async () => {
+    const adminToken = signAuthToken({ id: DEMO_USERS.admin, role: 'admin', fullName: 'StemUp Admin' });
+    const created = await request(app)
+      .post('/api/admin/food')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Special Maddur Vada', category: 'snack', description: 'Crisp snack', priceInr: 65, dailyQuota: 20 });
+    expect(created.status).toBe(201);
+    const id = created.body.id;
+
+    // Toggle Off -> hidden from customer /api/food/menu, still listed in /api/admin/food
+    const offRes = await request(app)
+      .patch(`/api/admin/food/${id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isAvailable: false });
+    expect(offRes.status).toBe(200);
+    expect(offRes.body.is_available).toBe(false);
+
+    const custMenu = await request(app).get('/api/food/menu');
+    expect(custMenu.body.items.some((x: { id: string }) => x.id === id)).toBe(false);
+
+    const admMenu = await request(app).get('/api/admin/food').set('Authorization', `Bearer ${adminToken}`);
+    expect(admMenu.status).toBe(200);
+    expect(admMenu.body.items.some((x: { id: string; is_available: boolean }) => x.id === id && !x.is_available)).toBe(true);
+
+    // Delete completely -> gone from /api/admin/food as well
+    const delRes = await request(app).delete(`/api/admin/food/${id}`).set('Authorization', `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(200);
+
+    const admAfter = await request(app).get('/api/admin/food').set('Authorization', `Bearer ${adminToken}`);
+    expect(admAfter.body.items.some((x: { id: string }) => x.id === id)).toBe(false);
+  });
+
+  it('ADM-KITCHEN-02: new booking notifies admin, kitchen status updates flow to user, and cancel marks food cancelled', async () => {
+    const adminToken = signAuthToken({ id: DEMO_USERS.admin, role: 'admin', fullName: 'StemUp Admin' });
+    const studentToken = signAuthToken({ id: DEMO_USERS.student, role: 'student', fullName: 'Ananya Rao' });
+    const menu = await request(app).get('/api/food/menu');
+    const lunch = menu.body.items[0];
+    const d = getUpcomingIstDate(7, 1);
+
+    const bkRes = await request(app)
+      .post('/api/bookings/individual')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({
+        startAt: parseIstDateTime(d, '10:00').toISOString(),
+        endAt: parseIstDateTime(d, '12:00').toISOString(),
+        durationType: '2h',
+        seatIds: [1],
+        foodOrder: { servingTime: parseIstDateTime(d, '11:30').toISOString(), items: [{ foodItemId: lunch.id, quantity: 1 }] },
+      });
+    expect(bkRes.status).toBe(201);
+    const bkId = bkRes.body.id;
+    const foodOrderId = bkRes.body.foodOrders[0].id;
+
+    // Admin notifications include the new booking
+    const admNotes = await request(app).get('/api/notifications').set('Authorization', `Bearer ${adminToken}`);
+    expect(admNotes.status).toBe(200);
+    expect(admNotes.body.notifications.some((n: { booking_id: string }) => n.booking_id === bkId)).toBe(true);
+
+    // Kitchen status update -> visible on customer /bookings/my
+    const prep = await request(app)
+      .patch(`/api/admin/food/orders/${foodOrderId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'preparing' });
+    expect(prep.status).toBe(200);
+
+    const myBks = await request(app).get('/api/bookings/my').set('Authorization', `Bearer ${studentToken}`);
+    expect(myBks.body.bookings.find((b: { id: string }) => b.id === bkId).foodOrders[0].status).toBe('preparing');
+
+    // User cancels -> kitchen order auto-marked cancelled
+    const cancelRes = await request(app)
+      .post(`/api/bookings/${bkId}/cancel`)
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ reason: 'Changed plans' });
+    expect(cancelRes.status).toBe(200);
+    expect(cancelRes.body.foodOrders[0].status).toBe('cancelled');
   });
 });

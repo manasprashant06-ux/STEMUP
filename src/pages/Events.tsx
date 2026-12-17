@@ -204,10 +204,10 @@ export function Events() {
       <h1 id="pg-h">{tab === 'go' ? "What's on." : tab === 'bookings' ? 'My event bookings.' : 'Host your own.'}</h1>
       <p className="sub">
         {tab === 'go'
-          ? 'Pick something and get a pass.'
+          ? <>Join a <mark className="hl-light">weekend event</mark> and get a pass.</>
           : tab === 'bookings'
             ? 'Your booked event tickets, entry QR passes, and hosted weekend events.'
-            : 'Bring your crowd on Saturday or Sunday. We bring the room, Ethernet, and 48 seats.'}
+            : <>Bring your crowd on <mark className="hl-light">Saturday or Sunday</mark>. We bring the room, Ethernet, and 48 seats.</>}
       </p>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'go'} onClick={() => setSp({})}>

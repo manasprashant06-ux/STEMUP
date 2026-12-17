@@ -18,6 +18,7 @@ import {
   uid,
 } from '../lib/pay';
 import { resetTaken, seatIndex, setTaken } from '../scene/layouts';
+import { LoadingButton } from '../ui/LoadingButton';
 
 interface Seat {
   id: number;
@@ -129,7 +130,7 @@ export function Book() {
   const [method, setMethod] = useState<Method>('upi');
   const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 1024px)').matches);
   const [isCompact, setIsCompact] = useState(() => window.matchMedia('(max-width: 1024px)').matches);
-  const [mobileStep, setMobileStep] = useState<'room' | 'details'>('room');
+  const [mobileStep, setMobileStep] = useState<'room' | 'details'>('details');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(0);
@@ -596,7 +597,7 @@ export function Book() {
           </div>
           <div className="mob-top-acts">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMobileStep('details')}>
-              Time &amp; hrs
+              Edit time
             </button>
             <button type="button" className="btn btn-ghost btn-sm" aria-pressed={showGrid} onClick={() => setShowGrid((v) => !v)}>
               {showGrid ? '3D room' : 'A1–H6 grid'}
@@ -630,21 +631,23 @@ export function Book() {
                 </>
               ) : (
                 <>
-                  <strong>Tap any desk in the room</strong>
-                  <span>{hovered !== null ? `Hovering ${codeOfIndex(hovered)}` : 'All 8 rows (A–H) shown above'}</span>
+                  <strong>Tap an available desk above</strong>
+                  <span>
+                    {hovered !== null ? `Hovering ${codeOfIndex(hovered)}` : `${avail?.availableCount ?? 48} available · dark seats are taken`}
+                  </span>
                 </>
               )}
             </div>
             <button
               type="button"
               className="btn btn-amber"
-              disabled={checking || blocked || n === 0}
+              disabled={checking || blocked || checkedKey !== windowKey || n === 0}
               onClick={() => {
                 setShowGrid(false);
-                setMobileStep('details');
+                continueFromPick();
               }}
             >
-              Next: Time &amp; hrs →
+              {n === 0 ? 'Select a desk' : `Continue · ${inr(seatSubtotal)} →`}
             </button>
           </div>
         </div>
@@ -664,7 +667,7 @@ export function Book() {
               onClick={() => {
                 setErr('');
                 setStage('pick');
-                if (isCompact) setMobileStep('room');
+                if (isCompact) setMobileStep('details');
               }}
             >
               1. Desks
@@ -704,30 +707,21 @@ export function Book() {
           <>
             {isCompact && (
               <div className="top-line" style={{ marginBottom: 8 }}>
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => {
-                    setShowGrid(false);
-                    setMobileStep('room');
-                  }}
-                >
-                  ← Back to 3D seats
-                </button>
+                <span className="pill">Step 1 · Slot</span>
                 <span className="fine-d num" style={{ margin: 0 }}>
-                  {n > 0 ? selectedSeatCodes.join(', ') : 'No seats yet'}
+                  {n > 0 ? `${n} selected (${selectedSeatCodes.join(', ')})` : `${avail?.availableCount ?? 48} free`}
                 </span>
               </div>
             )}
-            <h1 id="b-h">{isCompact ? 'Time & hours.' : 'Pick your desks.'}</h1>
+            <h1 id="b-h">{isCompact ? 'When are you coming?' : 'Pick your desks.'}</h1>
             <p className="sub" aria-live="polite">
               {checking
-                ? 'Checking for clashes…'
+                ? 'Checking seat availability for your slot…'
                 : isCompact
-                  ? 'Set your day, start time, and hours. Clashes check automatically.'
+                  ? <>Book a <mark className="hl-light">peaceful study &amp; workstation</mark> slot first, then select available desks.</>
                   : hovered !== null
                     ? `Hovering Desk ${codeOfIndex(hovered)}${hovered >= 36 ? ' (back row)' : hovered < 18 ? ' (front row)' : ''}`
-                    : 'Tap desks in the 3D room (or A1–H6 grid). Dark ones are taken.'}
+                    : <>Set your day, time, and hours for a <mark className="hl-light">peaceful study &amp; workstation</mark> desk — then tap seats in the room.</>}
             </p>
             {!isCompact && (
               <button type="button" className="set-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -841,10 +835,39 @@ export function Book() {
             <p className="err" role="alert">
               {err}
             </p>
-            {isCompact && n === 0 && !isWeekend && !avail?.isFullRoomBlocked && avail?.availableCount !== 0 ? (
-              <button type="button" className="btn btn-amber btn-lg wide" onClick={() => setMobileStep('room')}>
-                Pick seats in 3D room →
+            {isCompact && n === 0 ? (
+              <button
+                type="button"
+                className="btn btn-amber btn-lg wide"
+                disabled={busy || checking || isWeekend || checkedKey !== windowKey || !!avail?.isFullRoomBlocked || avail?.availableCount === 0}
+                onClick={() => {
+                  setShowGrid(false);
+                  setMobileStep('room');
+                }}
+              >
+                {checking ? 'Checking availability…' : 'Choose seats in 3D room →'}
               </button>
+            ) : isCompact ? (
+              <div style={{ display: 'grid', gap: 10 }}>
+                <button
+                  className="btn btn-amber btn-lg wide"
+                  disabled={busy || checking || isWeekend || checkedKey !== windowKey || n === 0 || !!avail?.isFullRoomBlocked || avail?.availableCount === 0}
+                  onClick={continueFromPick}
+                >
+                  {checking ? 'Checking clashes…' : `Continue to meals · ${inr(seatSubtotal)}`}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost wide"
+                  disabled={busy || checking || isWeekend || !!avail?.isFullRoomBlocked || avail?.availableCount === 0}
+                  onClick={() => {
+                    setShowGrid(false);
+                    setMobileStep('room');
+                  }}
+                >
+                  Change seats in 3D room ({selectedSeatCodes.join(', ')})
+                </button>
+              </div>
             ) : (
               <button
                 className="btn btn-amber btn-lg wide"
@@ -1070,9 +1093,9 @@ export function Book() {
             <p className="err" role="alert">
               {err}
             </p>
-            <button type="button" className="btn btn-amber btn-lg wide" disabled={busy} onClick={() => reserveAndPay(false)}>
-              {busy ? 'Locking seats & opening payment…' : `Reserve & Pay · ${inr(reviewTotal)}`}
-            </button>
+            <LoadingButton loading={busy} loadingLabel="Locking seats & opening payment…" onClick={() => reserveAndPay(false)}>
+              {`Reserve & Pay · ${inr(reviewTotal)}`}
+            </LoadingButton>
             <div className="row split">
               <button type="button" className="linkish" disabled={busy} onClick={() => setStage('food')}>
                 ← Back to meals
@@ -1146,9 +1169,9 @@ export function Book() {
             <p className="err" role="alert">
               {err}
             </p>
-            <button className="btn btn-amber btn-lg wide" disabled={stage === 'paying'} onClick={() => settlePayment(booking)}>
-              {stage === 'paying' ? 'Confirming payment…' : `Reserve & Pay · ${inr(payable)}`}
-            </button>
+            <LoadingButton loading={stage === 'paying'} loadingLabel="Confirming payment…" onClick={() => settlePayment(booking)}>
+              {`Reserve & Pay · ${inr(payable)}`}
+            </LoadingButton>
             {booking.deposit_required_inr > 0 && booking.payment_status !== 'deposit_paid' && <p className="fine-d">Deposit now. The rest is due before you start.</p>}
             {stage === 'hold' && (
               <div className="row split">
