@@ -462,3 +462,146 @@ CREATE TABLE IF NOT EXISTS spot_orders (
   status TEXT NOT NULL DEFAULT 'received' CHECK (status IN ('received', 'preparing', 'delivered')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ---------------------------------------------------------------------------
+-- Smart Booking Check-in / Check-out & Timer (idempotent extensions)
+-- Preserves existing `bookings.status` values & exclusion constraints while
+-- tracking physical attendance lifecycle in `booking_status`.
+-- ---------------------------------------------------------------------------
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS check_in_time TIMESTAMPTZ;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS check_out_time TIMESTAMPTZ;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS booking_status TEXT NOT NULL DEFAULT 'upcoming';
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS actual_usage_minutes INTEGER;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reminder_10_sent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reminder_5_sent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS reminder_expiry_sent BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS no_show_notified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS extended_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS last_extended_at TIMESTAMPTZ;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS resolved_by UUID REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS resolution_notes TEXT;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bookings_booking_status_check') THEN
+    ALTER TABLE bookings
+      ADD CONSTRAINT bookings_booking_status_check
+      CHECK (booking_status IN ('upcoming', 'active', 'overdue', 'completed', 'no_show', 'cancelled'));
+  END IF;
+END;
+$$;
+
+-- Backfill booking_status for historical rows created before check-in/out existed
+UPDATE bookings
+SET booking_status = CASE
+  WHEN status = 'completed' THEN 'completed'
+  WHEN status IN ('cancelled', 'rejected', 'expired') THEN 'cancelled'
+  ELSE booking_status
+END
+WHERE booking_status = 'upcoming' AND status IN ('completed', 'cancelled', 'rejected', 'expired');
+
+CREATE INDEX IF NOT EXISTS idx_bookings_checkin_status ON bookings (booking_status, end_at);
+CREATE INDEX IF NOT EXISTS idx_bookings_status_lifecycle ON bookings (status, booking_status, start_at);
+
+-- ---------------------------------------------------------------------------
+-- Hackathon Hosting & Management (linked to existing bookings & event_details)
+-- ---------------------------------------------------------------------------
+ALTER TABLE event_details ADD COLUMN IF NOT EXISTS event_type TEXT NOT NULL DEFAULT 'general';
+
+CREATE TABLE IF NOT EXISTS hackathon_details (
+  booking_id UUID PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE,
+  banner_url TEXT,
+  theme_category TEXT NOT NULL,
+  mode TEXT NOT NULL DEFAULT 'offline' CHECK (mode IN ('online', 'offline', 'hybrid')),
+  venue_details TEXT,
+  external_registration_url TEXT,
+  registration_mode TEXT NOT NULL DEFAULT 'internal' CHECK (registration_mode IN ('internal', 'external')),
+  min_team_size INTEGER NOT NULL DEFAULT 1 CHECK (min_team_size >= 1),
+  max_team_size INTEGER NOT NULL DEFAULT 4 CHECK (max_team_size >= min_team_size),
+  max_teams INTEGER NOT NULL DEFAULT 12 CHECK (max_teams >= 1),
+  registration_deadline TIMESTAMPTZ NOT NULL,
+  prize_pool TEXT,
+  rules_regulations TEXT,
+  submission_deadline TIMESTAMPTZ,
+  timer_status TEXT NOT NULL DEFAULT 'not_started' CHECK (timer_status IN ('not_started', 'running', 'paused', 'ended')),
+  timer_duration_seconds INTEGER,
+  timer_started_at TIMESTAMPTZ,
+  timer_remaining_seconds INTEGER,
+  timer_warning_sent BOOLEAN NOT NULL DEFAULT FALSE,
+  timer_ended_sent BOOLEAN NOT NULL DEFAULT FALSE,
+  results_published BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hackathon_teams (
+  id UUID PRIMARY KEY,
+  hackathon_booking_id UUID NOT NULL REFERENCES hackathon_details(booking_id) ON DELETE CASCADE,
+  team_name TEXT NOT NULL,
+  leader_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  leader_name TEXT NOT NULL,
+  leader_email TEXT NOT NULL,
+  leader_phone TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('pending', 'approved', 'rejected', 'removed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_hackathon_teams_unique_name
+  ON hackathon_teams (hackathon_booking_id, LOWER(team_name))
+  WHERE status NOT IN ('rejected', 'removed');
+CREATE INDEX IF NOT EXISTS idx_hackathon_teams_hackathon ON hackathon_teams (hackathon_booking_id, status);
+
+CREATE TABLE IF NOT EXISTS hackathon_team_members (
+  id UUID PRIMARY KEY,
+  team_id UUID NOT NULL REFERENCES hackathon_teams(id) ON DELETE CASCADE,
+  member_name TEXT NOT NULL,
+  member_email TEXT NOT NULL,
+  member_phone TEXT,
+  role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('leader', 'member')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_hackathon_team_members_team ON hackathon_team_members (team_id);
+
+CREATE TABLE IF NOT EXISTS hackathon_problem_statements (
+  id UUID PRIMARY KEY,
+  hackathon_booking_id UUID NOT NULL REFERENCES hackathon_details(booking_id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL,
+  pdf_url TEXT,
+  pdf_filename TEXT,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_hackathon_problems_hackathon ON hackathon_problem_statements (hackathon_booking_id, is_published);
+
+CREATE TABLE IF NOT EXISTS hackathon_announcements (
+  id UUID PRIMARY KEY,
+  hackathon_booking_id UUID NOT NULL REFERENCES hackathon_details(booking_id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  priority TEXT NOT NULL DEFAULT 'info' CHECK (priority IN ('info', 'schedule', 'deadline', 'urgent')),
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_hackathon_announcements_hackathon ON hackathon_announcements (hackathon_booking_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS hackathon_results (
+  id UUID PRIMARY KEY,
+  hackathon_booking_id UUID NOT NULL REFERENCES hackathon_details(booking_id) ON DELETE CASCADE,
+  team_id UUID REFERENCES hackathon_teams(id) ON DELETE SET NULL,
+  team_name TEXT NOT NULL,
+  rank_label TEXT NOT NULL,
+  rank_order INTEGER NOT NULL DEFAULT 1,
+  prize TEXT,
+  project_summary TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_hackathon_results_hackathon ON hackathon_results (hackathon_booking_id, rank_order ASC);

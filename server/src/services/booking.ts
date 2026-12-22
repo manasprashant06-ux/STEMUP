@@ -159,6 +159,17 @@ export interface BookingRecord {
   admin_notes: string | null;
   purpose: string | null;
   qr_pass_code: string;
+  check_in_time?: string | null;
+  check_out_time?: string | null;
+  booking_status?: string;
+  actual_usage_minutes?: number | null;
+  reminder_10_sent?: boolean;
+  reminder_5_sent?: boolean;
+  reminder_expiry_sent?: boolean;
+  extended_count?: number;
+  last_extended_at?: string | null;
+  resolved_at?: string | null;
+  resolution_notes?: string | null;
   created_at: string;
   updated_at: string;
   user_name?: string;
@@ -324,6 +335,7 @@ export async function cancelBooking(
     await tx.query(
       `UPDATE bookings
        SET status = 'cancelled',
+           booking_status = 'cancelled',
            payment_status = $1,
            refund_amount_inr = $2,
            cancellation_reason = $3,

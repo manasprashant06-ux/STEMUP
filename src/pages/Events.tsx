@@ -14,6 +14,7 @@ interface Ev {
   booking_id?: string;
   name?: string;
   event_name?: string;
+  event_type?: string;
   category: string;
   description: string;
   start_at: string;
@@ -24,6 +25,40 @@ interface Ev {
   tickets_sold?: number;
   registered_count?: number;
   organizer_name: string;
+  banner_url?: string | null;
+  theme_category?: string | null;
+  hackathon_mode?: string | null;
+  prize_pool?: string | null;
+  max_teams?: number | null;
+  max_team_size?: number | null;
+  registered_teams_count?: number | null;
+}
+
+interface MyHackathonItem {
+  id: string;
+  booking_code: string;
+  event_name: string;
+  theme_category: string;
+  mode: string;
+  status: string;
+  is_published: boolean;
+  start_at: string;
+  end_at: string;
+  max_teams: number;
+  registered_teams_count: number;
+}
+
+interface MyHackathonTeamItem {
+  team_id: string;
+  hackathon_booking_id: string;
+  team_name: string;
+  team_status: string;
+  event_name: string;
+  theme_category: string;
+  mode: string;
+  team_size: number;
+  start_at: string;
+  end_at: string;
 }
 
 interface SavedTicket {
@@ -65,7 +100,7 @@ function isWeekendDate(isoDate: string): boolean {
 export function Events() {
   const [sp, setSp] = useSearchParams();
   const rawTab = sp.get('tab');
-  const tab = rawTab === 'host' ? 'host' : rawTab === 'bookings' || rawTab === 'tickets' ? 'bookings' : 'go';
+  const tab = rawTab === 'bookings' || rawTab === 'tickets' ? 'bookings' : 'go';
   const nav = useNavigate();
   const user = useAuth((s) => s.user);
   const authReady = useAuth((s) => s.ready);
@@ -74,6 +109,8 @@ export function Events() {
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [myPasses, setMyPasses] = useState<SavedTicket[]>([]);
   const [myHosted, setMyHosted] = useState<MockBooking[]>([]);
+  const [myHackathons, setMyHackathons] = useState<MyHackathonItem[]>([]);
+  const [myTeams, setMyTeams] = useState<MyHackathonTeamItem[]>([]);
   const [loadErr, setLoadErr] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
@@ -84,10 +121,10 @@ export function Events() {
   const [err, setErr] = useState('');
   const [ticket, setTicket] = useState<{ code: string; name: string; qty: number; qr: string; startAt?: string; endAt?: string; attendeeName?: string } | null>(null);
 
-  // Initiate login immediately if a logged-out user opens "My Bookings" or "Host an event".
+  // Initiate login immediately if a logged-out user opens "My Bookings".
   useEffect(() => {
-    if ((tab === 'host' || tab === 'bookings') && authReady && !user) {
-      nav(`/login?next=${encodeURIComponent(`/events?tab=${tab}`)}`, { replace: true });
+    if (tab === 'bookings' && authReady && !user) {
+      nav(`/login?next=${encodeURIComponent('/events?tab=bookings')}`, { replace: true });
     }
   }, [tab, authReady, user, nav]);
 
@@ -112,6 +149,12 @@ export function Events() {
       .catch(() => undefined);
     api<{ requests: MockBooking[] }>('/events/my-requests')
       .then((r) => setMyHosted(r.requests ?? []))
+      .catch(() => undefined);
+    api<{ hostedHackathons: MyHackathonItem[]; registeredTeams: MyHackathonTeamItem[] }>('/hackathons/my')
+      .then((r) => {
+        setMyHackathons(r.hostedHackathons ?? []);
+        setMyTeams(r.registeredTeams ?? []);
+      })
       .catch(() => undefined);
   };
 
@@ -197,27 +240,22 @@ export function Events() {
     });
   };
 
-  if ((tab === 'host' || tab === 'bookings') && (!authReady || !user)) return null;
+  if (tab === 'bookings' && (!authReady || !user)) return null;
 
   return (
     <Panel cls="wide">
-      <h1 id="pg-h">{tab === 'go' ? "What's on." : tab === 'bookings' ? 'My event bookings.' : 'Host your own.'}</h1>
+      <h1 id="pg-h">{tab === 'go' ? "What's on." : 'My event bookings.'}</h1>
       <p className="sub">
         {tab === 'go'
-          ? <>Join a <mark className="hl-light">weekend event</mark> and get a pass.</>
-          : tab === 'bookings'
-            ? 'Your booked event tickets, entry QR passes, and hosted weekend events.'
-            : <>Bring your crowd on <mark className="hl-light">Saturday or Sunday</mark>. We bring the room, Ethernet, and 48 seats.</>}
+          ? <>Join a <mark className="hl-light">weekend event or hackathon</mark> and get a pass.</>
+          : 'Your booked event tickets, hackathon team registrations, and entry QR passes.'}
       </p>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'go'} onClick={() => setSp({})}>
           What's on
         </button>
         <button role="tab" aria-selected={tab === 'bookings'} onClick={() => openAuthTab('bookings')}>
-          My Bookings{user && myPasses.length > 0 ? ` (${myPasses.length})` : ''}
-        </button>
-        <button role="tab" aria-selected={tab === 'host'} onClick={() => openAuthTab('host')}>
-          Host an event
+          My Bookings{user && (myPasses.length + myTeams.length) > 0 ? ` (${myPasses.length + myTeams.length})` : ''}
         </button>
       </div>
 
@@ -234,10 +272,55 @@ export function Events() {
             {events?.map((ev) => {
               const evId = ev.id ?? ev.booking_id ?? '';
               const evName = ev.name ?? ev.event_name ?? 'Event';
+              const isHackathon = ev.event_type === 'hackathon';
               const cap = ev.capacity ?? ev.public_capacity ?? 48;
               const sold = ev.tickets_sold ?? ev.registered_count ?? 0;
               const left = Math.max(0, cap - sold);
               const isOpen = open === evId;
+              if (isHackathon) {
+                const maxTeams = ev.max_teams ?? 12;
+                const regTeams = ev.registered_teams_count ?? 0;
+                const slotsLeft = Math.max(0, maxTeams - regTeams);
+                return (
+                  <li key={evId} className="item">
+                    {ev.banner_url && (
+                      <img src={ev.banner_url} alt={`${evName} banner`} className="hack-card-thumb" />
+                    )}
+                    <div className="top">
+                      <h3>{evName}</h3>
+                      <div className="pill-row">
+                        <span className="pill wait">Hackathon</span>
+                        <span className="pill">{ev.theme_category || ev.category}</span>
+                        {ev.hackathon_mode && (
+                          <span className="pill dim" style={{ textTransform: 'capitalize' }}>
+                            {ev.hackathon_mode}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p>{ev.description}</p>
+                    <div className="meta">
+                      <span>
+                        {fmtDay(ev.start_at)}, {fmtTime(ev.start_at)} to {fmtDay(ev.end_at)} {fmtTime(ev.end_at)}
+                      </span>
+                      <span>by {ev.organizer_name}</span>
+                    </div>
+                    <div className="bar" aria-hidden>
+                      <i style={{ width: `${Math.min(100, (regTeams / Math.max(1, maxTeams)) * 100)}%` }} />
+                    </div>
+                    <div className="acts">
+                      <span className="meta">
+                        {ev.prize_pool ? `Prize: ${ev.prize_pool} · ` : ''}
+                        {slotsLeft} of {maxTeams} team slots left
+                      </span>
+                      <span style={{ flex: 1 }} />
+                      <Link className="btn btn-amber btn-sm" to={`/hackathons/${evId}`}>
+                        View hackathon →
+                      </Link>
+                    </div>
+                  </li>
+                );
+              }
               return (
                 <li key={evId} className="item">
                   <div className="top">
@@ -385,6 +468,67 @@ export function Events() {
             </ul>
           )}
 
+          {myTeams.length > 0 && (
+            <div style={{ marginTop: 12, marginBottom: 16 }}>
+              <h2 style={{ fontFamily: 'var(--display)', fontSize: 22, margin: '0 0 10px' }}>Your hackathon teams</h2>
+              <ul className="list">
+                {myTeams.map((tm) => (
+                  <li key={tm.team_id} className="item">
+                    <div className="top">
+                      <div>
+                        <h3 style={{ fontSize: 18 }}>{tm.team_name}</h3>
+                        <span className="fine-d" style={{ margin: 0 }}>
+                          {tm.event_name} · {tm.team_size} member{tm.team_size === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      <div className="pill-row">
+                        <span className="pill wait">Hackathon</span>
+                        <span className={`pill ${tm.team_status === 'approved' ? 'ok' : 'wait'}`}>{tm.team_status}</span>
+                      </div>
+                    </div>
+                    <div className="acts">
+                      <Link className="btn btn-amber btn-sm" to={`/hackathons/${tm.hackathon_booking_id}`}>
+                        Open hackathon page
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {myHackathons.length > 0 && (
+            <div style={{ marginTop: 12, marginBottom: 16 }}>
+              <h2 style={{ fontFamily: 'var(--display)', fontSize: 22, margin: '0 0 10px' }}>Hackathons you host</h2>
+              <ul className="list">
+                {myHackathons.map((hk) => (
+                  <li key={hk.id} className="item">
+                    <div className="top">
+                      <div>
+                        <h3 style={{ fontSize: 18 }}>{hk.event_name}</h3>
+                        <span className="fine-d" style={{ margin: 0 }}>
+                          {fmtRange(hk.start_at, hk.end_at)} · <strong className="num">{hk.booking_code}</strong> · {hk.registered_teams_count}/{hk.max_teams} teams
+                        </span>
+                      </div>
+                      <div className="pill-row">
+                        <span className="pill wait">Hackathon</span>
+                        <span className={`pill ${hk.status === 'confirmed' ? 'ok' : 'wait'}`}>{hk.status.replace('_', ' ')}</span>
+                      </div>
+                    </div>
+                    <div className="acts">
+                      <Link className="btn btn-amber btn-sm" to={`/hackathons/${hk.id}/manage`}>
+                        Manage dashboard
+                      </Link>
+                      <Link className="btn btn-ghost btn-sm" to={`/hackathons/${hk.id}`}>
+                        Public page
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {myHosted.length > 0 && (
             <div style={{ marginTop: 12 }}>
               <h2 style={{ fontFamily: 'var(--display)', fontSize: 22, margin: '0 0 10px' }}>Events you host</h2>
@@ -427,15 +571,6 @@ export function Events() {
             . Admin help: <a href={ADMIN_TEL} className="num">{ADMIN_PHONE}</a>.
           </p>
         </>
-      )}
-
-      {tab === 'host' && (
-        <HostForm
-          onHosted={() => {
-            loadEvents();
-            loadUserEventData();
-          }}
-        />
       )}
 
       {ticket &&

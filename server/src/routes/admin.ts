@@ -6,6 +6,7 @@ import { requireAdmin } from '../middleware/auth.js';
 import { createNotification, writeAuditLog } from '../services/audit.js';
 import { expireStaleHolds, getRoomAvailability, getSystemSettings } from '../services/availability.js';
 import { cancelBooking, getBookingById } from '../services/booking.js';
+import { listOverdueAndNoShowBookings, resolveOverdueBooking, sweepBookingLifecycle } from '../services/bookingLifecycle.js';
 import { listFoodMenu } from '../services/catering.js';
 import { approveBookingRequest, rejectBookingRequest } from '../services/institutional.js';
 import { AppError } from '../utils/errors.js';
@@ -18,6 +19,7 @@ export function createAdminRouter(db: DbAdapter) {
   router.get('/overview', async (_req, res, next) => {
     try {
       await expireStaleHolds(db);
+      await sweepBookingLifecycle(db);
       const todayStr = getIstDateParts(new Date()).dateStr;
       const todayStart = parseIstDateTime(todayStr, '00:00');
       const todayEnd = parseIstDateTime(todayStr, '23:59');
@@ -29,6 +31,8 @@ export function createAdminRouter(db: DbAdapter) {
         confirmed_bookings: number;
         pending_approvals: number;
         today_bookings: number;
+        overdue_bookings: number;
+        active_checkins: number;
         total_revenue: number;
         food_revenue: number;
         services_revenue: number;
@@ -38,6 +42,8 @@ export function createAdminRouter(db: DbAdapter) {
            COUNT(*) FILTER (WHERE status = 'confirmed')::int AS confirmed_bookings,
            COUNT(*) FILTER (WHERE status IN ('pending_approval', 'requested'))::int AS pending_approvals,
            COUNT(*) FILTER (WHERE start_at >= $1 AND start_at <= $2 AND status IN ('confirmed', 'awaiting_payment'))::int AS today_bookings,
+           COUNT(*) FILTER (WHERE booking_status = 'overdue' AND resolved_at IS NULL)::int AS overdue_bookings,
+           COUNT(*) FILTER (WHERE booking_status = 'active')::int AS active_checkins,
            COALESCE(SUM(total_price_inr) FILTER (WHERE payment_status IN ('paid', 'deposit_paid')), 0)::int AS total_revenue,
            COALESCE(SUM(food_subtotal_inr) FILTER (WHERE payment_status IN ('paid', 'deposit_paid')), 0)::int AS food_revenue,
            COALESCE(SUM(services_subtotal_inr) FILTER (WHERE payment_status IN ('paid', 'deposit_paid')), 0)::int AS services_revenue
@@ -46,7 +52,7 @@ export function createAdminRouter(db: DbAdapter) {
       );
 
       const upcomingEventsRes = await db.query(
-        `SELECT b.id, b.booking_code, b.start_at, b.end_at, b.status, ed.event_name, ed.is_published, ed.expected_audience
+        `SELECT b.id, b.booking_code, b.start_at, b.end_at, b.status, ed.event_name, ed.is_published, ed.expected_audience, ed.event_type
          FROM bookings b
          JOIN event_details ed ON ed.booking_id = b.id
          WHERE b.booking_type = 'weekend_event'
@@ -80,7 +86,7 @@ export function createAdminRouter(db: DbAdapter) {
       const rows = await db.query<Record<string, unknown>>(
         `SELECT b.*, u.full_name AS user_name, u.phone AS user_phone, u.email AS user_email, u.organization_name,
                 ed.event_name, ed.category AS event_category, ed.description AS event_description,
-                ed.is_published AS event_is_published, ed.organizer_name, ed.organizer_phone, ed.organizer_email,
+                ed.is_published AS event_is_published, ed.event_type, ed.organizer_name, ed.organizer_phone, ed.organizer_email,
                 ed.expected_audience, ed.seating_requirements, ed.technical_requirements, ed.food_requirements
          FROM bookings b
          JOIN users u ON u.id = b.user_id
@@ -218,6 +224,35 @@ export function createAdminRouter(db: DbAdapter) {
         actorUserId: req.user!.id,
         isAdmin: true,
         reason: body.reason ?? 'Cancelled by StemUp Admin',
+      });
+      res.json(booking);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/overdue', async (_req, res, next) => {
+    try {
+      const bookings = await listOverdueAndNoShowBookings(db);
+      res.json({ bookings, serverNow: new Date().toISOString() });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/bookings/:id/resolve', async (req, res, next) => {
+    try {
+      const body = z
+        .object({
+          resolution: z.enum(['complete_checkout', 'release_no_show', 'keep_active']),
+          notes: z.string().max(500).optional(),
+        })
+        .parse(req.body ?? {});
+      const booking = await resolveOverdueBooking(db, {
+        bookingId: req.params.id,
+        adminUserId: req.user!.id,
+        resolution: body.resolution,
+        notes: body.notes,
       });
       res.json(booking);
     } catch (err) {
@@ -363,6 +398,8 @@ export function createAdminRouter(db: DbAdapter) {
           cancellation_cutoff_hours: z.number().int().min(0).max(168).optional(),
           hold_expiry_minutes: z.number().int().min(1).max(120).optional(),
           hold_pending_approval: z.boolean().optional(),
+          check_in_window_before_minutes: z.number().int().min(0).max(120).optional(),
+          check_in_grace_minutes: z.number().int().min(5).max(180).optional(),
           operatingHours: z
             .array(
               z.object({
@@ -384,6 +421,8 @@ export function createAdminRouter(db: DbAdapter) {
         'cancellation_cutoff_hours',
         'hold_expiry_minutes',
         'hold_pending_approval',
+        'check_in_window_before_minutes',
+        'check_in_grace_minutes',
       ] as const;
 
       for (const k of settingKeys) {

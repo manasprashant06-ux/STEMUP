@@ -3,6 +3,14 @@ import { z } from 'zod';
 import { DbAdapter } from '../db/client.js';
 import { requireAuth, requireCustomer } from '../middleware/auth.js';
 import { cancelBooking, createIndividualBooking, getBookingById, listUserBookings } from '../services/booking.js';
+import {
+  checkInBooking,
+  checkOutBooking,
+  extendBooking,
+  listActiveUserBookings,
+  sweepBookingLifecycle,
+} from '../services/bookingLifecycle.js';
+import { getSystemSettings } from '../services/availability.js';
 import { AppError } from '../utils/errors.js';
 
 export function createBookingsRouter(db: DbAdapter) {
@@ -10,8 +18,26 @@ export function createBookingsRouter(db: DbAdapter) {
 
   router.get('/my', requireAuth, async (req, res, next) => {
     try {
-      const bookings = await listUserBookings(db, req.user!.id);
-      res.json({ bookings });
+      await sweepBookingLifecycle(db);
+      const [bookings, settings] = await Promise.all([
+        listUserBookings(db, req.user!.id),
+        getSystemSettings(db),
+      ]);
+      res.json({
+        bookings,
+        serverNow: new Date().toISOString(),
+        checkInWindowBeforeMinutes: settings.check_in_window_before_minutes,
+        checkInGraceMinutes: settings.check_in_grace_minutes,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/active', requireAuth, async (req, res, next) => {
+    try {
+      const data = await listActiveUserBookings(db, req.user!.id);
+      res.json(data);
     } catch (err) {
       next(err);
     }
@@ -58,6 +84,60 @@ export function createBookingsRouter(db: DbAdapter) {
         ...body,
       });
       res.status(201).json(booking);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/check-in', requireAuth, async (req, res, next) => {
+    try {
+      const booking = await checkInBooking(db, {
+        bookingId: String(req.params.id),
+        actorUserId: req.user!.id,
+        isAdmin: req.user!.role === 'admin',
+      });
+      res.json(booking);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/check-out', requireAuth, async (req, res, next) => {
+    try {
+      const body = z
+        .object({ notes: z.string().max(240).optional() })
+        .parse(req.body ?? {});
+      const booking = await checkOutBooking(db, {
+        bookingId: String(req.params.id),
+        actorUserId: req.user!.id,
+        isAdmin: req.user!.role === 'admin',
+        resolutionNotes: body.notes,
+      });
+      res.json(booking);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/extend', requireAuth, async (req, res, next) => {
+    try {
+      const body = z
+        .object({
+          additionalMinutes: z.number().int().min(15).max(360).optional(),
+          newEndAt: z.string().optional(),
+        })
+        .refine((v) => v.additionalMinutes !== undefined || v.newEndAt !== undefined, {
+          message: 'Provide additionalMinutes or newEndAt',
+        })
+        .parse(req.body ?? {});
+      const booking = await extendBooking(db, {
+        bookingId: String(req.params.id),
+        actorUserId: req.user!.id,
+        isAdmin: req.user!.role === 'admin',
+        additionalMinutes: body.additionalMinutes,
+        newEndAt: body.newEndAt,
+      });
+      res.json(booking);
     } catch (err) {
       next(err);
     }

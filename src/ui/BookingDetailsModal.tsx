@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { inr } from '../lib/data';
-import { fmtDay, fmtRange } from '../lib/format';
+import { fmtDay, fmtRange, fmtTime } from '../lib/format';
 import { bookingSeatCodes, itemServingTime, paymentStatusLabel, type Booking } from '../lib/pay';
 import type { MockBooking } from '../lib/mock';
 
@@ -149,6 +149,24 @@ export function BookingDetailsModal({
             <div className="review-row"><span>Date &amp; time</span><strong>{fmtRange(booking.start_at, booking.end_at)}</strong></div>
             <div className="review-row"><span>Duration</span><strong>{durationLabel(booking)}</strong></div>
             <div className="review-row"><span>Assigned seats</span><strong className="num">{seatsStr}</strong></div>
+            {booking.booking_status && (
+              <div className="review-row">
+                <span>Session status</span>
+                <strong style={{ textTransform: 'capitalize' }}>{booking.booking_status.replace('_', ' ')}</strong>
+              </div>
+            )}
+            {booking.check_in_time && (
+              <div className="review-row"><span>Checked in</span><strong className="num">{fmtTime(booking.check_in_time)}</strong></div>
+            )}
+            {booking.check_out_time && (
+              <div className="review-row"><span>Checked out</span><strong className="num">{fmtTime(booking.check_out_time)}</strong></div>
+            )}
+            {booking.actual_usage_minutes != null && (
+              <div className="review-row"><span>Actual usage</span><strong className="num">{booking.actual_usage_minutes} min</strong></div>
+            )}
+            {booking.resolution_notes && (
+              <div className="review-row"><span>Resolution note</span><strong>{booking.resolution_notes}</strong></div>
+            )}
             {booking.purpose && (
               <div className="review-row"><span>Purpose</span><strong>{booking.purpose}</strong></div>
             )}

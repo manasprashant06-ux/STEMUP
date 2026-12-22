@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/auth';
 import { inr } from '../lib/data';
 import { ampm, fmtDay, fmtRange, hhmm, istIso, todayIST } from '../lib/format';
@@ -8,6 +9,7 @@ import { usePage } from '../lib/usePage';
 import { Panel } from '../ui/Panel';
 import { BookingDetailsModal, isCancellableBooking, isPendingBooking } from '../ui/BookingDetailsModal';
 import { HoldDeleteButton, SquashToggle } from '../ui/FoodMenuControls';
+import { HackathonCreateForm } from '../components/HackathonCreateForm';
 import type {
   AuditLogEntry,
   BlackoutSlot,
@@ -39,6 +41,7 @@ interface OverviewResponse {
     end_at: string;
     status: string;
     event_name: string;
+    event_type?: string;
     is_published: boolean;
     expected_audience: number;
   }[];
@@ -75,6 +78,7 @@ interface ReportsResponse {
 
 const TABS = [
   ['over', 'Overview'],
+  ['host', 'Host event'],
   ['book', 'Bookings'],
   ['spot', 'On-spot'],
   ['food', 'Food & Kitchen'],
@@ -131,7 +135,11 @@ export function Admin() {
     cancellation_cutoff_hours: 4,
     hold_expiry_minutes: 15,
     hold_pending_approval: true,
+    check_in_window_before_minutes: 15,
+    check_in_grace_minutes: 30,
   });
+  const [overdueBookings, setOverdueBookings] = useState<MockBooking[]>([]);
+  const [resolveNotes, setResolveNotes] = useState<Record<string, string>>({});
   const [hours, setHours] = useState<OperatingHour[]>([]);
   const [reports, setReports] = useState<ReportsResponse | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
@@ -158,6 +166,28 @@ export function Admin() {
 
   // Venue issue reply notes
   const [issueNotes, setIssueNotes] = useState<Record<string, string>>({});
+
+  // Host event tab state (Admin only)
+  const [hostType, setHostType] = useState<'hackathon' | 'event'>('hackathon');
+  const [evName, setEvName] = useState('');
+  const [evCat, setEvCat] = useState('Workshop');
+  const [evDate, setEvDate] = useState(() => {
+    const base = new Date(`${todayIST()}T12:00:00Z`);
+    for (let i = 1; i <= 14; i++) {
+      const n = new Date(base.getTime() + i * 86_400_000);
+      if (n.getUTCDay() === 6 || n.getUTCDay() === 0) return n.toISOString().slice(0, 10);
+    }
+    return todayIST();
+  });
+  const [evDay, setEvDay] = useState<'half_day' | 'full_day'>('half_day');
+  const [evPeople, setEvPeople] = useState(40);
+  const [evPublic, setEvPublic] = useState(true);
+  const [evPrice, setEvPrice] = useState(0);
+  const [evDesc, setEvDesc] = useState('');
+  const [evOrgName, setEvOrgName] = useState('StemUp Jayanagar');
+  const [evOrgPhone, setEvOrgPhone] = useState('+919900853535');
+  const [evOrgEmail, setEvOrgEmail] = useState('admin@stemup.in');
+  const [evBusy, setEvBusy] = useState(false);
 
   // Food & Kitchen: add dish form
   const [newDishName, setNewDishName] = useState('');
@@ -195,6 +225,7 @@ export function Admin() {
     api<{ blackouts: BlackoutSlot[] }>('/admin/blackouts').then((r) => setBlackouts(r.blackouts ?? [])).catch(() => undefined);
     api<ReportsResponse>('/admin/reports').then(setReports).catch(() => undefined);
     api<{ logs: AuditLogEntry[] }>('/admin/audit-logs').then((r) => setAuditLogs(r.logs ?? [])).catch(() => undefined);
+    api<{ bookings: MockBooking[] }>('/admin/overdue').then((r) => setOverdueBookings(r.bookings ?? [])).catch(() => undefined);
   };
 
   useEffect(reload, []);
@@ -290,6 +321,61 @@ export function Admin() {
       reload();
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not cancel booking.');
+    }
+  };
+
+  const resolveOverdue = async (
+    b: MockBooking,
+    resolution: 'complete_checkout' | 'release_no_show' | 'keep_active',
+  ) => {
+    setErr('');
+    try {
+      await api(`/admin/bookings/${b.id}/resolve`, {
+        resolution,
+        notes: resolveNotes[b.id]?.trim() || undefined,
+      });
+      flash(`Resolved ${b.booking_code} (${resolution.replace(/_/g, ' ')}).`);
+      reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not resolve session.');
+    }
+  };
+
+  const createAdminWeekendEvent = async () => {
+    setErr('');
+    if (evName.trim().length < 3) return setErr('Enter an event name (at least 3 characters).');
+    if (evDesc.trim().length < 10) return setErr('Add a short description (at least 10 characters).');
+    if (!evDate) return setErr('Pick a Saturday or Sunday.');
+    const dow = new Date(`${evDate}T12:00:00Z`).getUTCDay();
+    if (dow !== 0 && dow !== 6) return setErr('Weekend events must be on Saturday or Sunday.');
+    if (evOrgName.trim().length < 2 || evOrgPhone.trim().length < 8 || !evOrgEmail.includes('@')) {
+      return setErr('Complete organizer name, phone (8+ digits), and valid email.');
+    }
+    const hrs = evDay === 'full_day' ? [9, 21] : [10, 15];
+    setEvBusy(true);
+    try {
+      const r = await api<{ booking_code: string }>('/events/requests', {
+        eventName: evName.trim(),
+        category: evCat,
+        description: evDesc.trim(),
+        organizerName: evOrgName.trim(),
+        organizerPhone: evOrgPhone.trim(),
+        organizerEmail: evOrgEmail.trim(),
+        expectedAudience: evPeople,
+        startAt: istIso(evDate, hhmm(hrs[0])),
+        endAt: istIso(evDate, hhmm(hrs[1])),
+        isPublished: evPublic,
+        isPublic: evPublic,
+        ticketPriceInr: evPublic ? Math.max(0, evPrice) : 0,
+      });
+      flash(`Event "${evName.trim()}" (${r.booking_code}) published!`);
+      setEvName('');
+      setEvDesc('');
+      reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not create event.');
+    } finally {
+      setEvBusy(false);
     }
   };
 
@@ -534,6 +620,188 @@ export function Admin() {
         </p>
       )}
 
+      {tab === 'host' && (
+        <>
+          <h2 style={{ fontFamily: 'var(--display)', fontSize: 22, margin: '0 0 6px' }}>Host an event or hackathon</h2>
+          <p className="fine-d" style={{ marginTop: 0 }}>
+            Events and hackathons created here are confirmed immediately — no separate organizer login required.
+          </p>
+
+          <div className="seg" role="radiogroup" aria-label="Event type" style={{ marginBottom: 14, maxWidth: 420 }}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={hostType === 'hackathon'}
+              className={hostType === 'hackathon' ? 'on' : ''}
+              onClick={() => setHostType('hackathon')}
+            >
+              Hackathon
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={hostType === 'event'}
+              className={hostType === 'event' ? 'on' : ''}
+              onClick={() => setHostType('event')}
+            >
+              Weekend Event
+            </button>
+          </div>
+
+          {hostType === 'hackathon' ? (
+            <HackathonCreateForm
+              onCreated={() => {
+                flash('Hackathon created and published!');
+                reload();
+              }}
+            />
+          ) : (
+            <div style={{ display: 'grid', gap: 4, maxWidth: 680 }}>
+              <label htmlFor="adm-en">Event name</label>
+              <div className="field">
+                <input id="adm-en" value={evName} onChange={(e) => setEvName(e.target.value)} placeholder="Open mic night" />
+              </div>
+
+              <label>Category</label>
+              <div className="chips" role="radiogroup" aria-label="Category">
+                {['Music', 'Workshop', 'Meetup', 'Exam', 'Art', 'Talk', 'Startup', 'Other'].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={evCat === c}
+                    aria-pressed={evCat === c}
+                    className="chip"
+                    onClick={() => setEvCat(c)}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+
+              <div className="two" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                <div>
+                  <label htmlFor="adm-ed">Weekend date (Sat / Sun)</label>
+                  <div className="field">
+                    <input id="adm-ed" type="date" min={todayIST()} value={evDate} onChange={(e) => setEvDate(e.target.value)} />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="adm-ep">Audience (max 48)</label>
+                  <div className="field">
+                    <input
+                      id="adm-ep"
+                      type="number"
+                      min={1}
+                      max={48}
+                      value={evPeople}
+                      onChange={(e) => setEvPeople(Math.min(48, Math.max(1, Number(e.target.value) || 1)))}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <label>Length</label>
+              <div className="seg" role="radiogroup" aria-label="Length">
+                <button type="button" role="radio" aria-checked={evDay === 'half_day'} className={evDay === 'half_day' ? 'on' : ''} onClick={() => setEvDay('half_day')}>
+                  Half day (10 AM – 3 PM)
+                </button>
+                <button type="button" role="radio" aria-checked={evDay === 'full_day'} className={evDay === 'full_day' ? 'on' : ''} onClick={() => setEvDay('full_day')}>
+                  Full day (9 AM – 9 PM)
+                </button>
+              </div>
+
+              <label>Visibility</label>
+              <div className="seg" role="radiogroup" aria-label="Visibility">
+                <button type="button" role="radio" aria-checked={evPublic} className={evPublic ? 'on' : ''} onClick={() => setEvPublic(true)}>
+                  Public event
+                </button>
+                <button type="button" role="radio" aria-checked={!evPublic} className={!evPublic ? 'on' : ''} onClick={() => setEvPublic(false)}>
+                  Private event
+                </button>
+              </div>
+
+              {evPublic && (
+                <>
+                  <label htmlFor="adm-tp">Ticket price (INR · 0 for free)</label>
+                  <div className="field">
+                    <input id="adm-tp" type="number" min={0} value={evPrice} onChange={(e) => setEvPrice(Math.max(0, Number(e.target.value) || 0))} />
+                  </div>
+                </>
+              )}
+
+              <label htmlFor="adm-desc">Description</label>
+              <div className="field">
+                <textarea id="adm-desc" value={evDesc} onChange={(e) => setEvDesc(e.target.value)} placeholder="Agenda, speakers, who should attend…" />
+              </div>
+
+              <div className="two" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                <div>
+                  <label htmlFor="adm-on">Organizer name</label>
+                  <div className="field"><input id="adm-on" value={evOrgName} onChange={(e) => setEvOrgName(e.target.value)} /></div>
+                </div>
+                <div>
+                  <label htmlFor="adm-op">Organizer phone</label>
+                  <div className="field"><input id="adm-op" value={evOrgPhone} onChange={(e) => setEvOrgPhone(e.target.value)} /></div>
+                </div>
+              </div>
+              <label htmlFor="adm-oe">Organizer email</label>
+              <div className="field"><input id="adm-oe" type="email" value={evOrgEmail} onChange={(e) => setEvOrgEmail(e.target.value)} /></div>
+
+              <button
+                type="button"
+                className="btn btn-amber btn-lg wide"
+                style={{ marginTop: 12 }}
+                disabled={evBusy}
+                onClick={() => void createAdminWeekendEvent()}
+              >
+                {evBusy ? 'Publishing event…' : 'Create & publish weekend event'}
+              </button>
+            </div>
+          )}
+
+          {overview?.upcomingEvents && overview.upcomingEvents.length > 0 && (
+            <div style={{ marginTop: 24 }}>
+              <h3 style={{ fontFamily: 'var(--display)', fontSize: 19, margin: '0 0 8px' }}>Hosted events &amp; hackathons</h3>
+              <ul className="list">
+                {overview.upcomingEvents.map((ev) => (
+                  <li key={ev.id} className="item">
+                    <div className="top">
+                      <div>
+                        <h3 style={{ fontSize: 17 }}>{ev.event_name}</h3>
+                        <span className="fine-d" style={{ margin: 0 }}>
+                          <strong className="num">{ev.booking_code}</strong> · {fmtRange(ev.start_at, ev.end_at)}
+                        </span>
+                      </div>
+                      <div className="pill-row">
+                        {ev.event_type === 'hackathon' && <span className="pill wait">Hackathon</span>}
+                        <span className={`pill ${ev.is_published ? 'ok' : 'dim'}`}>{ev.is_published ? 'Public' : 'Private'}</span>
+                        <span className={`pill ${TONE[ev.status] ?? ''}`}>{ev.status.replace('_', ' ')}</span>
+                      </div>
+                    </div>
+                    <div className="acts">
+                      {ev.event_type === 'hackathon' && (
+                        <>
+                          <Link className="btn btn-amber btn-sm" to={`/hackathons/${ev.id}/manage`}>
+                            Manage dashboard
+                          </Link>
+                          <Link className="btn btn-ghost btn-sm" to={`/hackathons/${ev.id}`}>
+                            Public page
+                          </Link>
+                        </>
+                      )}
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => toggleEventPublish(ev.id, !ev.is_published)}>
+                        {ev.is_published ? 'Make private' : 'Publish'}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+
       {tab === 'over' && (
         <>
           <div className="tiles">
@@ -581,9 +849,62 @@ export function Admin() {
           </div>
           <p className="fine-d">Dark desks in the 3D room show seats taken at that hour.</p>
 
+          {overdueBookings.length > 0 && (
+            <div style={{ marginTop: 18 }}>
+              <h2 style={{ fontFamily: 'var(--display)', fontSize: 20, margin: '0 0 8px' }}>
+                Overdue &amp; no-show sessions ({overdueBookings.length})
+              </h2>
+              <p className="fine-d" style={{ marginTop: 0 }}>
+                Expired sessions keep their seat/room held until checked out or resolved by an administrator.
+              </p>
+              <ul className="list">
+                {overdueBookings.map((ob) => (
+                  <li key={ob.id} className="item">
+                    <div className="top">
+                      <div>
+                        <h3 style={{ fontSize: 17 }}>{ob.event_name ?? ob.user_name}</h3>
+                        <span className="fine-d" style={{ margin: 0 }}>
+                          <strong className="num">{ob.booking_code}</strong> · {fmtRange(ob.start_at, ob.end_at)} ·{' '}
+                          {ob.is_full_room ? 'Whole room' : (ob.seats ?? []).map((s) => s.seat_code).join(', ') || `${ob.seat_count} seat(s)`}
+                        </span>
+                      </div>
+                      <div className="pill-row">
+                        <span className="pill bad">{ob.booking_status === 'no_show' ? 'No-show' : 'Overdue'}</span>
+                      </div>
+                    </div>
+                    <div className="field" style={{ marginTop: 6 }}>
+                      <input
+                        placeholder="Resolution note (optional)…"
+                        value={resolveNotes[ob.id] ?? ''}
+                        onChange={(e) => setResolveNotes((m) => ({ ...m, [ob.id]: e.target.value }))}
+                        style={{ minHeight: 38, fontSize: 14 }}
+                      />
+                    </div>
+                    <div className="acts" style={{ marginTop: 6 }}>
+                      {ob.booking_status === 'overdue' ? (
+                        <>
+                          <button type="button" className="btn btn-amber btn-sm" onClick={() => void resolveOverdue(ob, 'complete_checkout')}>
+                            Complete check-out
+                          </button>
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void resolveOverdue(ob, 'keep_active')}>
+                            Keep active
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" className="btn btn-amber btn-sm" onClick={() => void resolveOverdue(ob, 'release_no_show')}>
+                          Release no-show slot
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {overview?.upcomingEvents && overview.upcomingEvents.length > 0 && (
             <div style={{ marginTop: 18 }}>
-              <h2 style={{ fontFamily: 'var(--display)', fontSize: 20, margin: '0 0 8px' }}>Weekend events pipeline</h2>
+              <h2 style={{ fontFamily: 'var(--display)', fontSize: 20, margin: '0 0 8px' }}>Weekend events &amp; hackathons pipeline</h2>
               <ul className="list">
                 {overview.upcomingEvents.map((ev) => (
                   <li
@@ -602,6 +923,7 @@ export function Admin() {
                         </span>
                       </div>
                       <div className="pill-row">
+                        {ev.event_type === 'hackathon' && <span className="pill wait">Hackathon</span>}
                         <span className={`pill ${ev.is_published ? 'ok' : 'dim'}`}>{ev.is_published ? 'Public' : 'Private'}</span>
                         <span className={`pill ${TONE[ev.status] ?? ''}`}>{ev.status.replace('_', ' ')}</span>
                       </div>
@@ -610,6 +932,11 @@ export function Admin() {
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => toggleEventPublish(ev.id, !ev.is_published)}>
                         {ev.is_published ? 'Unpublish (Private)' : 'Publish (Public)'}
                       </button>
+                      {ev.event_type === 'hackathon' && (
+                        <Link className="btn btn-amber btn-sm" to={`/hackathons/${ev.id}/manage`}>
+                          Manage hackathon
+                        </Link>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -1197,6 +1524,32 @@ export function Admin() {
                 <label htmlFor="st-hold" style={{ marginTop: 0 }}>Hold expiry (minutes)</label>
                 <div className="field">
                   <input id="st-hold" type="number" min={1} max={120} value={settings.hold_expiry_minutes} onChange={(e) => setSettings((s) => ({ ...s, hold_expiry_minutes: Number(e.target.value) || 15 }))} />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="st-ci" style={{ marginTop: 0 }}>Check-in window before start (min)</label>
+                <div className="field">
+                  <input
+                    id="st-ci"
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={settings.check_in_window_before_minutes ?? 15}
+                    onChange={(e) => setSettings((s) => ({ ...s, check_in_window_before_minutes: Math.max(0, Number(e.target.value) || 0) }))}
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="st-ns" style={{ marginTop: 0 }}>No-show grace period (minutes)</label>
+                <div className="field">
+                  <input
+                    id="st-ns"
+                    type="number"
+                    min={5}
+                    max={180}
+                    value={settings.check_in_grace_minutes ?? 30}
+                    onChange={(e) => setSettings((s) => ({ ...s, check_in_grace_minutes: Math.max(5, Number(e.target.value) || 30) }))}
+                  />
                 </div>
               </div>
             </div>

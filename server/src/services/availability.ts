@@ -9,6 +9,8 @@ export interface SystemSettings {
   cancellation_cutoff_hours: number;
   hold_expiry_minutes: number;
   hold_pending_approval: boolean;
+  check_in_window_before_minutes: number;
+  check_in_grace_minutes: number;
 }
 
 export interface SeatAvailabilityItem {
@@ -55,13 +57,15 @@ export async function getSystemSettings(db: DbClient): Promise<SystemSettings> {
     cancellation_cutoff_hours: Number(map.get('cancellation_cutoff_hours') ?? 4),
     hold_expiry_minutes: Number(map.get('hold_expiry_minutes') ?? 15),
     hold_pending_approval: map.has('hold_pending_approval') ? Boolean(map.get('hold_pending_approval')) : true,
+    check_in_window_before_minutes: Number(map.get('check_in_window_before_minutes') ?? 15),
+    check_in_grace_minutes: Number(map.get('check_in_grace_minutes') ?? 30),
   };
 }
 
 export async function expireStaleHolds(db: DbClient): Promise<number> {
   const res = await db.query<{ id: string }>(
     `UPDATE bookings
-     SET status = 'expired', updated_at = NOW()
+     SET status = 'expired', booking_status = 'cancelled', updated_at = NOW()
      WHERE status = 'awaiting_payment'
        AND hold_expires_at IS NOT NULL
        AND hold_expires_at < NOW()

@@ -81,6 +81,8 @@ export interface SystemSettings {
   cancellation_cutoff_hours: number;
   hold_expiry_minutes: number;
   hold_pending_approval: boolean;
+  check_in_window_before_minutes?: number;
+  check_in_grace_minutes?: number;
 }
 
 export interface OperatingHour {
@@ -152,6 +154,17 @@ export interface MockBooking {
   event_category?: string;
   event_description?: string;
   event_is_published?: boolean;
+  event_type?: string;
+  check_in_time?: string | null;
+  check_out_time?: string | null;
+  booking_status?: 'upcoming' | 'active' | 'overdue' | 'completed' | 'no_show' | 'cancelled' | string;
+  actual_usage_minutes?: number | null;
+  reminder_10_sent?: boolean;
+  reminder_5_sent?: boolean;
+  reminder_expiry_sent?: boolean;
+  extended_count?: number;
+  resolved_at?: string | null;
+  resolution_notes?: string | null;
   ticket_price_inr?: number;
   expected_audience?: number;
   organizer_name?: string;
