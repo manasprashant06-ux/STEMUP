@@ -43,10 +43,10 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
   }
   try {
     req.user = jwt.verify(header.slice(7), env.jwtSecret) as AuthUser;
-    next();
   } catch {
     throw new AppError(401, 'INVALID_TOKEN', 'Session expired or invalid token');
   }
+  next();
 }
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {

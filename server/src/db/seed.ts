@@ -168,6 +168,8 @@ async function seedCoreData(db: DbAdapter): Promise<void> {
     ['cancellation_cutoff_hours', 4],
     ['hold_expiry_minutes', 15],
     ['hold_pending_approval', true],
+    ['check_in_window_before_minutes', 15],
+    ['check_in_grace_minutes', 30],
   ];
   for (const [k, v] of settings) {
     await db.query(`INSERT INTO system_settings (key, value) VALUES ($1, $2::jsonb)`, [k, JSON.stringify(v)]);

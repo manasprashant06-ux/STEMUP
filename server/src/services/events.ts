@@ -29,6 +29,7 @@ export async function createWeekendEventRequest(
     foodRequirements?: string;
     ticketPriceInr?: number;
     isPublished?: boolean;
+    autoConfirm?: boolean;
   }
 ) {
   if (params.expectedAudience < 1 || params.expectedAudience > 48) {
@@ -72,6 +73,10 @@ export async function createWeekendEventRequest(
     const bookingId = uuidv4();
     const bookingCode = generateBookingCode();
 
+    const isAuto = Boolean(params.autoConfirm);
+    const bookingPrice = isAuto ? 0 : estimatedPrice;
+    const depositPrice = isAuto ? 0 : Math.round(estimatedPrice * 0.3);
+
     await tx.query(
       `INSERT INTO bookings (
         id, booking_code, user_id, room_id, booking_type, is_full_room, seat_count,
@@ -79,7 +84,7 @@ export async function createWeekendEventRequest(
         room_subtotal_inr, total_price_inr, deposit_required_inr, purpose, qr_pass_code
       ) VALUES (
         $1, $2, $3, 1, 'weekend_event', TRUE, 48,
-        $4, $5, $6, 'pending_approval', 'pending', 'unpaid',
+        $4, $5, $6, $11, $12, $13,
         $7, $7, $8, $9, $10
       )`,
       [
@@ -89,14 +94,17 @@ export async function createWeekendEventRequest(
         startAt.toISOString(),
         endAt.toISOString(),
         settings.buffer_minutes,
-        estimatedPrice,
-        Math.round(estimatedPrice * 0.3),
+        bookingPrice,
+        depositPrice,
         params.eventName,
         `PASS-${bookingCode}`,
+        isAuto ? 'confirmed' : 'pending_approval',
+        isAuto ? 'approved' : 'pending',
+        isAuto ? 'paid' : 'unpaid',
       ]
     );
 
-    if (settings.hold_pending_approval) {
+    if (isAuto || settings.hold_pending_approval) {
       for (const sid of assignedSeatIds) {
         await tx.query(`INSERT INTO booking_seats (booking_id, seat_id) VALUES ($1, $2)`, [bookingId, sid]);
       }
@@ -133,18 +141,28 @@ export async function createWeekendEventRequest(
       newState: { eventName: params.eventName, category: params.category, estimatedPrice },
     });
 
-    await createNotification(tx, {
-      userId: params.userId,
-      bookingId,
-      title: `Event Request Received: ${params.eventName}`,
-      message: `Your weekend event request (${bookingCode}) is under admin review.`,
-    });
+    if (isAuto) {
+      await createNotification(tx, {
+        userId: params.userId,
+        bookingId,
+        audience: 'admin',
+        title: `Event Published: ${params.eventName}`,
+        message: `Weekend event "${params.eventName}" (${bookingCode}) is confirmed and ready.`,
+      });
+    } else {
+      await createNotification(tx, {
+        userId: params.userId,
+        bookingId,
+        title: `Event Request Received: ${params.eventName}`,
+        message: `Your weekend event request (${bookingCode}) is under admin review.`,
+      });
 
-    await notifyAdmins(tx, {
-      bookingId,
-      title: `New Event Request: ${params.eventName}`,
-      message: `${params.organizerName} requested weekend event "${params.eventName}" (${bookingCode}).`,
-    });
+      await notifyAdmins(tx, {
+        bookingId,
+        title: `New Event Request: ${params.eventName}`,
+        message: `${params.organizerName} requested weekend event "${params.eventName}" (${bookingCode}).`,
+      });
+    }
 
     return getBookingById(tx, bookingId);
   });
@@ -156,13 +174,19 @@ export async function listPublishedEvents(db: DbClient) {
        b.id AS booking_id, b.booking_code, b.start_at, b.end_at, b.status,
        ed.event_name, ed.category, ed.description, ed.organizer_name,
        ed.expected_audience, ed.seating_requirements, ed.technical_requirements,
-       ed.food_requirements, ed.ticket_price_inr, ed.public_capacity,
-       COALESCE(SUM(er.quantity) FILTER (WHERE er.status <> 'cancelled'), 0)::int AS registered_count
+       ed.food_requirements, ed.ticket_price_inr, ed.public_capacity, ed.event_type,
+       hd.banner_url, hd.theme_category, hd.mode AS hackathon_mode, hd.prize_pool,
+       hd.registration_deadline, hd.max_teams, hd.max_team_size, hd.min_team_size,
+       hd.registration_mode, hd.external_registration_url, hd.results_published,
+       hd.timer_status, hd.venue_details,
+       COALESCE(SUM(er.quantity) FILTER (WHERE er.status <> 'cancelled'), 0)::int AS registered_count,
+       (SELECT COUNT(*)::int FROM hackathon_teams ht WHERE ht.hackathon_booking_id = b.id AND ht.status IN ('pending', 'approved')) AS registered_teams_count
      FROM bookings b
      JOIN event_details ed ON ed.booking_id = b.id
+     LEFT JOIN hackathon_details hd ON hd.booking_id = b.id
      LEFT JOIN event_registrations er ON er.event_booking_id = b.id
      WHERE ed.is_published = TRUE AND b.status = 'confirmed'
-     GROUP BY b.id, ed.booking_id
+     GROUP BY b.id, ed.booking_id, hd.booking_id
      ORDER BY b.start_at ASC`
   );
   return res.rows;

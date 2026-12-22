@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { DbAdapter } from '../db/client.js';
-import { optionalAuth, requireAuth, requireCustomer } from '../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { writeAuditLog } from '../services/audit.js';
 import { getBookingById } from '../services/booking.js';
 import {
@@ -87,7 +87,7 @@ export function createEventsRouter(db: DbAdapter) {
     }
   });
 
-  router.post('/requests', requireCustomer, async (req, res, next) => {
+  router.post('/requests', requireAuth, async (req, res, next) => {
     try {
       const body = z
         .object({
@@ -111,6 +111,7 @@ export function createEventsRouter(db: DbAdapter) {
 
       const booking = await createWeekendEventRequest(db, {
         userId: req.user!.id,
+        autoConfirm: req.user!.role === 'admin',
         ...body,
         isPublished: body.isPublished ?? body.isPublic,
       });

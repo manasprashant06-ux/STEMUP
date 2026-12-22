@@ -19,6 +19,9 @@ import { Profile } from './pages/Profile';
 import { Admin } from './pages/Admin';
 import { Venue } from './pages/Venue';
 import { Updates } from './pages/Updates';
+import { HackathonDetail } from './pages/HackathonDetail';
+import { HackathonDashboard } from './pages/HackathonDashboard';
+import { FloatingBookingTimer } from './ui/FloatingBookingTimer';
 
 const World = lazy(() => import('./scene/World'));
 
@@ -60,6 +63,8 @@ export function App() {
         <Route path="/book" element={<CustomerOnly><RequireAuth><Book /></RequireAuth></CustomerOnly>} />
         <Route path="/room" element={<CustomerOnly><RequireAuth><RoomRent /></RequireAuth></CustomerOnly>} />
         <Route path="/events" element={<CustomerOnly><Events /></CustomerOnly>} />
+        <Route path="/hackathons/:id" element={<HackathonDetail />} />
+        <Route path="/hackathons/:id/manage" element={<RequireAuth><HackathonDashboard /></RequireAuth>} />
         <Route path="/services" element={<CustomerOnly><Services /></CustomerOnly>} />
         <Route path="/venue" element={<CustomerOnly><Venue /></CustomerOnly>} />
         <Route path="/tour" element={<CustomerOnly><Tour /></CustomerOnly>} />
@@ -69,6 +74,7 @@ export function App() {
         <Route path="/admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
         <Route path="*" element={isAdmin ? <Navigate to="/admin" replace /> : <NotFound />} />
       </Routes>
+      <FloatingBookingTimer />
       {!webgl && (
         <p className="nogl" role="status">
           Your browser can't draw the 3D room, so the seat picker is off. You can still book from the buttons.
